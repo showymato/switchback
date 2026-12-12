@@ -183,8 +183,10 @@ export function CheckoutPanel({
 }
 
 /** 15-minute hold shown as a draining ring, plus a plain-text countdown for screen readers. */
-function HoldTimer({ secondsLeft }: { secondsLeft: number }) {
+function HoldTimer({ secondsLeft: raw }: { secondsLeft: number }) {
   const total = 15 * 60;
+  // Clamp small server/browser clock skew so the timer never reads above 15:00.
+  const secondsLeft = Math.min(raw, total);
   const pct = Math.min(1, secondsLeft / total);
   const r = 18;
   const c = 2 * Math.PI * r;

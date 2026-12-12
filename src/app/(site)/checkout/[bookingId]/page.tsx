@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { getBookingForCustomer } from "@/server/queries/bookings";
 import { formatDateTimeIst, formatPaise, titleCase } from "@/lib/format";
 import { formatDuration } from "@/lib/search";
+import { formatAddress } from "@/lib/geo";
 import { CheckoutPanel } from "@/components/checkout/CheckoutPanel";
 import { VehicleImage } from "@/components/vehicles/VehicleImage";
 import { vehicleImages, type VehicleCategory } from "@/db/schema";
@@ -105,7 +106,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ booki
                       <div>
                         <dt className="text-[12.5px] text-olive-ink">{titleCase(booking.pickupMethod)}</dt>
                         <dd className="font-medium text-asphalt">
-                          {pickupLocation.name} · {pickupLocation.addressLine}, {pickupLocation.area}
+                          {pickupLocation.name} · {formatAddress(pickupLocation.addressLine, pickupLocation.area)}
                         </dd>
                       </div>
                     </div>

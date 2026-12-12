@@ -13,7 +13,7 @@ import { RecordView } from "@/components/garage/RecordView";
 import { GarageGrid } from "@/components/garage/GarageGrid";
 import { getVehicleBySlug, searchVehicles } from "@/server/queries/vehicles";
 import { CATEGORY_LABEL, CATEGORY_PATH, formatDuration, parseIst, parseSearch, searchHref } from "@/lib/search";
-import { directionsUrl, parseCoord } from "@/lib/geo";
+import { directionsUrl, formatAddress, parseCoord } from "@/lib/geo";
 import { isFourByFour } from "@/lib/vehicle";
 import { getCurrentUser } from "@/lib/auth";
 import { formatPaise, titleCase } from "@/lib/format";
@@ -294,8 +294,7 @@ export default async function VehicleDetailPage({
                   )}
                   <div>
                     <p className="font-heading text-[18px] text-asphalt">{pickupLocation.name}</p>
-                    <p className="mt-1 text-[14.5px] text-asphalt/80">{pickupLocation.addressLine}</p>
-                    <p className="mt-1 text-[14px] text-olive-ink">{pickupLocation.area}, Manali</p>
+                    <p className="mt-1 text-[14.5px] text-asphalt/80">{formatAddress(pickupLocation.addressLine, pickupLocation.area)}</p>
                     <p className="mt-4 flex items-center gap-2 text-[14px] text-asphalt/80">
                       <Clock className="size-4 text-olive" aria-hidden /> Open {pickupLocation.openingTime} – {pickupLocation.closingTime}
                     </p>

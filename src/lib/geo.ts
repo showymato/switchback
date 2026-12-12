@@ -31,3 +31,8 @@ export function directionsUrl(lat: number, lng: number): string {
 export function formatLatLng(lat: number, lng: number, digits = 2): string {
   return `${Math.abs(lat).toFixed(digits)}°${lat >= 0 ? "N" : "S"} ${Math.abs(lng).toFixed(digits)}°${lng >= 0 ? "E" : "W"}`;
 }
+
+/** "Street, Area" without repeating the area when the address line already names it. */
+export function formatAddress(addressLine: string, area: string): string {
+  return addressLine.toLowerCase().includes(area.toLowerCase()) ? addressLine : `${addressLine}, ${area}`;
+}

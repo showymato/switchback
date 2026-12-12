@@ -368,3 +368,8 @@
     print-color-adjust: exact;
   }
 }
+
+/* Keep scroll-into-view targets (route changes, #anchors) clear of the fixed header. */
+html {
+  scroll-padding-top: var(--header-h);
+}

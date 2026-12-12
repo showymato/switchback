@@ -6,7 +6,7 @@ import { ArrowLeft, Navigation } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getBookingForCustomer } from "@/server/queries/bookings";
 import { formatDateTimeIst, formatPaise, titleCase } from "@/lib/format";
-import { directionsUrl, formatLatLng, parseCoord } from "@/lib/geo";
+import { directionsUrl, formatAddress, formatLatLng, parseCoord } from "@/lib/geo";
 import { PrintButton } from "@/components/checkout/PrintButton";
 import { VehicleGlyph } from "@/components/brand/VehicleGlyph";
 import type { VehicleCategory } from "@/db/schema";
@@ -79,10 +79,10 @@ export default async function RentalPassPage({ params }: { params: Promise<{ id:
         )}
 
         {/* reference + times */}
-        <div className="grid gap-px bg-asphalt/10 sm:grid-cols-3">
+        <div className="grid gap-px bg-asphalt/10 sm:grid-cols-[1.25fr_1fr_1fr]">
           <div className="bg-ivory px-6 py-5 sm:px-8">
             <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-olive-ink">Reference</p>
-            <p className="mt-1 font-mono text-[24px] font-semibold tracking-[0.06em] text-asphalt">{booking.reference}</p>
+            <p className="mt-1 whitespace-nowrap font-mono text-[21px] font-semibold tracking-[0.04em] text-asphalt">{booking.reference}</p>
           </div>
           <div className="bg-ivory px-6 py-5">
             <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-olive-ink">Pickup</p>
@@ -108,7 +108,7 @@ export default async function RentalPassPage({ params }: { params: Promise<{ id:
                 <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-olive-ink">{titleCase(booking.pickupMethod)}</p>
                 <p className="mt-1 font-heading text-[18px] text-asphalt">{pickupLocation.name}</p>
                 <p className="text-[14.5px] text-asphalt/80">
-                  {pickupLocation.addressLine}, {pickupLocation.area}, Manali
+                  {formatAddress(pickupLocation.addressLine, pickupLocation.area)}
                 </p>
                 <p className="mt-1 text-[13.5px] text-olive-ink">
                   Counter open {pickupLocation.openingTime}–{pickupLocation.closingTime}
@@ -161,7 +161,7 @@ export default async function RentalPassPage({ params }: { params: Promise<{ id:
                 </div>
                 {snapshot.includedKm != null && (
                   <div className="flex justify-between gap-2">
-                    <dt className="text-olive-ink">Included</dt>
+                    <dt className="text-olive-ink">Included distance</dt>
                     <dd className="tabular text-asphalt">{snapshot.includedKm} km</dd>
                   </div>
                 )}

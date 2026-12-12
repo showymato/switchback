@@ -60,14 +60,14 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
         </div>
       ) : (
         <div className="mt-10 overflow-x-auto">
-          <table className="w-full min-w-[640px] border-collapse text-left">
+          <table className="w-full min-w-[640px] table-fixed border-collapse text-left">
             <caption className="sr-only">Vehicle comparison</caption>
             <thead>
               <tr>
-                <td className="w-[180px]" />
+                <td className="w-[160px] lg:w-[200px]" />
                 {items.map((r) => (
                   <th key={r.vehicle.id} scope="col" className="px-3 pb-6 align-top font-normal">
-                    <div className="aspect-[4/3] overflow-hidden rounded-[8px] bg-ivory-deep">
+                    <div className="aspect-[16/10] max-w-[360px] overflow-hidden rounded-[8px] bg-ivory-deep">
                       <VehicleImage fileKey={r.images[0]?.fileKey} category={r.vehicle.category as VehicleCategory} caption={false} className="h-full w-full object-cover" />
                     </div>
                     <p className="mt-3 font-mono text-[10.5px] uppercase tracking-[0.14em] text-olive-ink">
