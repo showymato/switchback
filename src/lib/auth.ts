@@ -1,5 +1,6 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { cache } from "react";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -90,28 +91,29 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   };
 });
 
-export class AuthError extends Error {
-  constructor(message = "Not authenticated") {
-    super(message);
-    this.name = "AuthError";
-  }
+/** Where each role's own dashboard lives. */
+function homeFor(role: SessionUser["role"]) {
+  if (role === "customer") return "/account";
+  return role.startsWith("partner") ? "/partner/dashboard" : "/admin/dashboard";
 }
 
-export class ForbiddenError extends Error {
-  constructor(message = "Not authorized") {
-    super(message);
-    this.name = "ForbiddenError";
-  }
-}
-
+/**
+ * Signed-in user, or a redirect to /login. The proxy only checks that a session cookie
+ * exists, so expired or revoked sessions reach this point and must not crash the page.
+ * Call outside try/catch: redirect() works by throwing.
+ */
 export async function requireUser(): Promise<SessionUser> {
   const user = await getCurrentUser();
-  if (!user) throw new AuthError();
+  if (!user) {
+    const path = (await headers()).get("x-current-path");
+    redirect(path ? `/login?next=${encodeURIComponent(path)}` : "/login");
+  }
   return user;
 }
 
+/** Signed-in user with one of `roles`; anyone else is sent to their own dashboard. */
 export async function requireRole(...roles: SessionUser["role"][]): Promise<SessionUser> {
   const user = await requireUser();
-  if (!roles.includes(user.role)) throw new ForbiddenError();
+  if (!roles.includes(user.role)) redirect(homeFor(user.role));
   return user;
 }

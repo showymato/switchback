@@ -10,6 +10,7 @@ import {
 } from "@/db/schema";
 import { transitionBooking } from "./bookingStateMachine";
 import { getPaymentProvider } from "./paymentProvider";
+import { isPostgresExclusionViolation, releaseExpiredHolds } from "./availability";
 
 export class PaymentError extends Error {}
 
@@ -23,7 +24,7 @@ export async function createOrderForBooking(bookingId: string, customerUserId: s
       .where(and(eq(bookings.id, bookingId), eq(bookings.customerUserId, customerUserId)))
       .limit(1);
     if (!booking) throw new PaymentError("Booking not found.");
-    if (booking.status !== "pending_checkout") {
+    if (booking.status !== "pending_checkout" && booking.status !== "payment_failed") {
       throw new PaymentError(`Booking is "${booking.status}" and cannot start checkout.`);
     }
     if (!booking.holdExpiresAt || booking.holdExpiresAt.getTime() < Date.now()) {
@@ -37,6 +38,24 @@ export async function createOrderForBooking(bookingId: string, customerUserId: s
       .orderBy(bookingPriceSnapshots.createdAt)
       .limit(1);
     if (!snapshot) throw new PaymentError("Price snapshot missing for this booking.");
+
+    // A failed payment frees the vehicle's calendar, so a retry has to claim it again before
+    // an order is created. The exclusion constraint rejects it if someone else booked.
+    await releaseExpiredHolds(tx, booking.vehicleId);
+    try {
+      await transitionBooking(tx, {
+        bookingId,
+        to: "awaiting_payment",
+        actorUserId: customerUserId,
+        actorRole: "customer",
+        reason: booking.status === "payment_failed" ? "Payment retried" : "Payment order created",
+      });
+    } catch (err) {
+      if (isPostgresExclusionViolation(err)) {
+        throw new PaymentError("Someone else reserved this vehicle after your payment failed. Please choose different dates.");
+      }
+      throw err;
+    }
 
     const order = await provider.createOrder({ amountPaise: snapshot.totalPayablePaise, receipt: booking.reference });
 
@@ -57,14 +76,6 @@ export async function createOrderForBooking(bookingId: string, customerUserId: s
       type: "order_created",
       payload: { orderId: order.orderId, amountPaise: order.amountPaise, isSandbox: order.isSandbox },
       signatureVerified: true,
-    });
-
-    await transitionBooking(tx, {
-      bookingId,
-      to: "awaiting_payment",
-      actorUserId: customerUserId,
-      actorRole: "customer",
-      reason: "Payment order created",
     });
 
     return {

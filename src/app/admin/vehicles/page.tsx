@@ -1,8 +1,10 @@
+import { requireRole } from "@/lib/auth";
 import { listVehiclesForAdmin } from "@/server/queries/admin";
 import { EmptyState, PageHeader, Row, RowList, StatusBadge } from "@/components/dashboard/ui";
 import { formatPaise } from "@/lib/format";
 
 export default async function AdminVehiclesPage() {
+  await requireRole("admin", "super_admin");
   const items = await listVehiclesForAdmin();
   const pending = items.filter(({ vehicle }) => vehicle.status === "submitted" || vehicle.status === "under_review").length;
 

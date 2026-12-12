@@ -1,5 +1,6 @@
 import { desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { isUuid } from "@/lib/ids";
 import {
   bookingPriceSnapshots,
   bookings,
@@ -43,6 +44,7 @@ export async function listPartnerBookings(partnerId: string) {
 }
 
 export async function getPartnerBookingDetail(partnerId: string, bookingId: string) {
+  if (!isUuid(bookingId)) return null;
   const [row] = await db
     .select({ booking: bookings, vehicle: vehicles, customer: users })
     .from(bookings)

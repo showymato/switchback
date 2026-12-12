@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -100,4 +101,5 @@ export async function logIn(_prev: ActionResult | null, formData: FormData): Pro
 
 export async function logOut() {
   await destroySession();
+  redirect("/");
 }

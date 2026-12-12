@@ -97,6 +97,8 @@ export function CheckoutPanel({
       }
       if (result.data.isSandbox) {
         setSandboxOrder({ status: "created", isSandbox: true, orderId: result.data.orderId });
+        // After a failed payment the page still holds the old status; load the new one.
+        router.refresh();
       } else {
         setOrderError("Live payment checkout is not wired up in this environment (no Razorpay keys configured).");
       }

@@ -1,8 +1,10 @@
+import { requireRole } from "@/lib/auth";
 import { getAdminDashboardMetrics } from "@/server/queries/admin";
 import { formatPaise } from "@/lib/format";
 import { PageHeader, Panel, PanelLink, StatCard, StatGrid } from "@/components/dashboard/ui";
 
 export default async function AdminDashboardPage() {
+  await requireRole("admin", "super_admin");
   const m = await getAdminDashboardMetrics();
 
   const mix = [

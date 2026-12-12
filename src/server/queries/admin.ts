@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { isUuid } from "@/lib/ids";
 import {
   adminAuditLogs,
   bookingPriceSnapshots,
@@ -73,6 +74,7 @@ export async function listPartnersForAdmin() {
 }
 
 export async function getPartnerDetailForAdmin(partnerId: string) {
+  if (!isUuid(partnerId)) return null;
   const [partner] = await db.select().from(partners).where(eq(partners.id, partnerId)).limit(1);
   if (!partner) return null;
   const [owner] = await db.select().from(users).where(eq(users.id, partner.ownerUserId)).limit(1);
@@ -91,6 +93,7 @@ export async function listVehiclesForAdmin(statusFilter?: string) {
 }
 
 export async function getVehicleDetailForAdmin(vehicleId: string) {
+  if (!isUuid(vehicleId)) return null;
   const [row] = await db
     .select({ vehicle: vehicles, partner: partners })
     .from(vehicles)

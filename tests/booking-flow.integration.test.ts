@@ -13,7 +13,7 @@ import {
   vehicles,
 } from "@/db/schema";
 import { createBookingHold, BookingError } from "@/server/services/booking";
-import { createOrderForBooking, confirmPaymentCaptured, markPaymentFailed } from "@/server/services/payments";
+import { createOrderForBooking, confirmPaymentCaptured, markPaymentFailed, PaymentError } from "@/server/services/payments";
 import { requestCancellation } from "@/server/services/cancellation";
 
 // Integration tests against the real Neon database configured in .env.local. Every
@@ -289,5 +289,64 @@ describe("booking + payment + cancellation (acceptance tests)", () => {
 
     const [cancelledBooking] = await db.select().from(bookings).where(eq(bookings.id, holdB.bookingId));
     expect(cancelledBooking.status).toBe("refund_pending");
+  }, 60000);
+
+  const hold = async (daysFromNow: number, customerUserId: string) => {
+    const result = await createBookingHold({
+      vehicleSlug: `test-vehicle-b-${RUN_ID}`,
+      customerUserId,
+      ...futureRange(daysFromNow),
+      pickupMethod: "partner_counter",
+      driverFullName: "Regression Test",
+      driverPhone: "+919800000004",
+      driverLicenceNumber: "HP3333333333",
+    });
+    createdBookingIds.push(result.bookingId);
+    return result.bookingId;
+  };
+  const statusOf = async (id: string) => (await db.select().from(bookings).where(eq(bookings.id, id)))[0].status;
+  const cancel = (bookingId: string) =>
+    requestCancellation({ bookingId, actorUserId: customer1Id, actorRole: "customer", reason: "test" });
+  const fail = async (bookingId: string) => {
+    const order = await createOrderForBooking(bookingId, customer1Id);
+    await markPaymentFailed({ providerOrderId: order.orderId, providerEventId: `evt-${order.orderId}`, reason: "test" });
+  };
+
+  it("cancels unpaid bookings at every pre-payment stage with no refund", async () => {
+    const pending = await hold(50, customer1Id);
+    expect(await cancel(pending)).toEqual({ refundAmountPaise: 0 });
+    expect(await statusOf(pending)).toBe("cancelled");
+
+    const awaiting = await hold(50, customer1Id);
+    await createOrderForBooking(awaiting, customer1Id);
+    await cancel(awaiting);
+    expect(await statusOf(awaiting)).toBe("cancelled");
+
+    const failed = await hold(50, customer1Id);
+    await fail(failed);
+    await cancel(failed);
+    expect(await statusOf(failed)).toBe("cancelled");
+  }, 60000);
+
+  it("lets a customer retry after a failed payment, and refunds the successful attempt", async () => {
+    const id = await hold(60, customer1Id);
+    await fail(id);
+    const retry = await createOrderForBooking(id, customer1Id);
+    await confirmPaymentCaptured({
+      providerOrderId: retry.orderId,
+      providerPaymentId: `pay_retry_${RUN_ID}`,
+      providerEventId: `evt-retry-${RUN_ID}`,
+      rawVerifiedPayload: { test: true },
+    });
+    expect(await statusOf(id)).toBe("confirmed");
+    expect((await cancel(id)).refundAmountPaise).toBe(450000);
+  }, 60000);
+
+  it("refuses a payment retry once someone else has taken the slot", async () => {
+    const id = await hold(70, customer1Id);
+    await fail(id);
+    await hold(70, customer2Id);
+    await expect(createOrderForBooking(id, customer1Id)).rejects.toThrow(PaymentError);
+    expect(await statusOf(id)).toBe("payment_failed");
   }, 60000);
 });

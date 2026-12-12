@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signUpCustomer, type ActionResult } from "@/server/actions/auth";
+import { safeNextPath } from "@/lib/safe-next";
 
 const initialState: ActionResult | null = null;
 
@@ -15,13 +16,14 @@ export function SignupForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
+  const next = searchParams.get("next");
+
   useEffect(() => {
     if (state?.ok) {
-      const next = searchParams.get("next");
-      router.push(next && next.startsWith("/") ? next : "/account");
+      router.push(safeNextPath(next));
       router.refresh();
     }
-  }, [state, router, searchParams]);
+  }, [state, router, next]);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -54,7 +56,7 @@ export function SignupForm() {
 
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}
-        <Link href="/login" className="text-primary underline">
+        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="text-primary underline">
           Log in
         </Link>
       </p>

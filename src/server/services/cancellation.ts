@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { bookingPriceSnapshots, bookings, partnerLedgerEntries, payments, refunds, vehicles } from "@/db/schema";
 import type { UserRole } from "@/db/schema";
@@ -48,17 +48,10 @@ export async function requestCancellation(input: {
       .select()
       .from(payments)
       .where(eq(payments.bookingId, booking.id))
+      .orderBy(desc(payments.createdAt))
       .limit(1);
 
     const hasCapturedPayment = payment?.status === "captured";
-
-    await transitionBooking(tx, {
-      bookingId: booking.id,
-      to: "cancellation_requested",
-      actorUserId: input.actorUserId,
-      actorRole: input.actorRole,
-      reason: input.reason,
-    });
 
     if (!hasCapturedPayment || !snapshot) {
       await tx
@@ -74,6 +67,15 @@ export async function requestCancellation(input: {
       });
       return { refundAmountPaise: 0 };
     }
+
+    // Only paid bookings go through the refund steps; unpaid ones cancel directly above.
+    await transitionBooking(tx, {
+      bookingId: booking.id,
+      to: "cancellation_requested",
+      actorUserId: input.actorUserId,
+      actorRole: input.actorRole,
+      reason: input.reason,
+    });
 
     const hoursUntilPickup = (booking.startsAt.getTime() - Date.now()) / (60 * 60 * 1000);
     const policy = snapshot.cancellationPolicy;

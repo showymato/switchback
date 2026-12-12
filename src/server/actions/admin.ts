@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { adminAuditLogs, disputes, partners, payments, refunds, vehicles } from "@/db/schema";
@@ -125,6 +125,20 @@ export async function resolveDisputeAction(_prev: ActionResult | null, formData:
     return { ok: false, error: "Enter a refund amount for a refund_pending outcome." };
   }
 
+  const [target] = await db
+    .select({ amountPaise: payments.amountPaise })
+    .from(disputes)
+    .innerJoin(payments, eq(payments.bookingId, disputes.bookingId))
+    .where(eq(disputes.id, disputeId))
+    .orderBy(desc(payments.createdAt))
+    .limit(1);
+  if (parsed.data.outcome === "refund_pending") {
+    if (!target) return { ok: false, error: "No payment found for this booking to refund against." };
+    if (Math.round(parsed.data.refundAmountRupees! * 100) > target.amountPaise) {
+      return { ok: false, error: "The refund can't be more than the customer paid." };
+    }
+  }
+
   await db.transaction(async (tx) => {
     const [dispute] = await tx.select().from(disputes).where(eq(disputes.id, disputeId)).limit(1);
     if (!dispute) throw new Error("Dispute not found.");
@@ -135,7 +149,7 @@ export async function resolveDisputeAction(_prev: ActionResult | null, formData:
       .where(eq(disputes.id, disputeId));
 
     if (parsed.data.outcome === "refund_pending" && parsed.data.refundAmountRupees) {
-      const [payment] = await tx.select().from(payments).where(eq(payments.bookingId, dispute.bookingId)).limit(1);
+      const [payment] = await tx.select().from(payments).where(eq(payments.bookingId, dispute.bookingId)).orderBy(desc(payments.createdAt)).limit(1);
       if (!payment) throw new Error("No payment found for this booking to refund against.");
       await tx.insert(refunds).values({
         bookingId: dispute.bookingId,

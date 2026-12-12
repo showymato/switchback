@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import crypto from "crypto";
 import { db } from "@/db";
 import { bookings, payments } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
+import { isUuid } from "@/lib/ids";
 import { getSandboxProvider } from "@/server/services/paymentProvider";
 import { confirmPaymentCaptured, markPaymentFailed, PaymentError } from "@/server/services/payments";
 
@@ -17,7 +18,10 @@ export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 
-  const body = (await request.json()) as { bookingId: string; outcome: "success" | "failure" };
+  const body = (await request.json().catch(() => null)) as { bookingId?: unknown; outcome?: unknown } | null;
+  if (!body || !isUuid(body.bookingId) || (body.outcome !== "success" && body.outcome !== "failure")) {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
 
   const [booking] = await db
     .select()
@@ -28,7 +32,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   }
 
-  const [payment] = await db.select().from(payments).where(eq(payments.bookingId, booking.id)).limit(1);
+  const [payment] = await db.select().from(payments).where(eq(payments.bookingId, booking.id)).orderBy(desc(payments.createdAt)).limit(1);
   if (!payment) return NextResponse.json({ error: "No payment order for this booking" }, { status: 404 });
 
   const eventId = `sandbox_${payment.providerOrderId}_${body.outcome}_${crypto.randomBytes(4).toString("hex")}`;

@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createBookingHold, BookingError } from "@/server/services/booking";
+import { PricingError } from "@/server/services/pricing";
+import { parseIst } from "@/lib/search";
 import { createOrderForBooking, PaymentError } from "@/server/services/payments";
 import type { ActionResult } from "./auth";
 
@@ -48,14 +50,16 @@ export async function startCheckoutAction(
   // <input type="datetime-local"> values are plain wall-clock strings with no offset.
   // Every pickup in this MVP happens in Manali, so we interpret them as IST (+05:30)
   // rather than the server process's local timezone (UTC on Vercel).
-  const parseIst = (value: string) => new Date(`${value}:00+05:30`);
+  const startsAt = parseIst(parsed.data.startsAt);
+  const endsAt = parseIst(parsed.data.endsAt);
+  if (!startsAt || !endsAt) return { ok: false, error: "Choose a valid pickup and return date." };
 
   try {
     const result = await createBookingHold({
       vehicleSlug: parsed.data.vehicleSlug,
       customerUserId: user.id,
-      startsAt: parseIst(parsed.data.startsAt),
-      endsAt: parseIst(parsed.data.endsAt),
+      startsAt,
+      endsAt,
       pickupMethod: parsed.data.pickupMethod,
       driverFullName: parsed.data.driverFullName,
       driverPhone: parsed.data.driverPhone,
@@ -63,7 +67,7 @@ export async function startCheckoutAction(
     });
     redirect(`/checkout/${result.bookingId}`);
   } catch (err) {
-    if (err instanceof BookingError) return { ok: false, error: err.message };
+    if (err instanceof BookingError || err instanceof PricingError) return { ok: false, error: err.message };
     throw err;
   }
 }

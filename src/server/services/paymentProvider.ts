@@ -14,6 +14,13 @@ export interface PaymentProvider {
   verifyWebhookSignature(input: { rawBody: string; signature: string }): boolean;
 }
 
+/** timingSafeEqual throws on a length mismatch; a malformed signature is just invalid. */
+function signaturesMatch(expected: string, received: string) {
+  const a = Buffer.from(expected);
+  const b = Buffer.from(received);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 function hmacHex(secret: string, payload: string) {
   return crypto.createHmac("sha256", secret).update(payload).digest("hex");
 }
@@ -53,12 +60,12 @@ class RazorpayProvider implements PaymentProvider {
 
   verifyCheckoutSignature(input: { orderId: string; paymentId: string; signature: string }): boolean {
     const expected = hmacHex(this.keySecret, `${input.orderId}|${input.paymentId}`);
-    return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(input.signature));
+    return signaturesMatch(expected, input.signature);
   }
 
   verifyWebhookSignature(input: { rawBody: string; signature: string }): boolean {
     const expected = hmacHex(this.webhookSecret, input.rawBody);
-    return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(input.signature));
+    return signaturesMatch(expected, input.signature);
   }
 }
 

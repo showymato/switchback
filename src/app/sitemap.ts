@@ -2,6 +2,10 @@ import type { MetadataRoute } from "next";
 import { db } from "@/db";
 import { vehicles } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
+import { FIELD_GUIDE } from "@/content/field-guide";
+
+// Rebuilt hourly so newly published vehicles appear without a deploy.
+export const revalidate = 3600;
 
 const STATIC_ROUTES = [
   "",
@@ -10,6 +14,8 @@ const STATIC_ROUTES = [
   "/scooters",
   "/cars",
   "/suvs",
+  "/radar",
+  "/field-guide",
   "/how-it-works",
   "/rental-requirements",
   "/safety",
@@ -43,5 +49,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  return [...staticEntries, ...vehicleEntries];
+  const guideEntries: MetadataRoute.Sitemap = FIELD_GUIDE.map((a) => ({
+    url: `${base}/field-guide/${a.slug}`,
+    changeFrequency: "monthly",
+    priority: 0.5,
+  }));
+
+  return [...staticEntries, ...guideEntries, ...vehicleEntries];
 }

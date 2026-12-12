@@ -11,23 +11,27 @@ const SESSION_COOKIE = "switchback_session";
 // "/partner" itself is intentionally excluded — it hosts the public marketing page and
 // the public application form (/partner/apply). The actual partner dashboard lives at
 // /partner/dashboard etc., inside a route group whose layout calls requireRole().
-const PROTECTED_PREFIXES = ["/account", "/partner/dashboard", "/partner/vehicles", "/partner/bookings", "/partner/earnings", "/admin"];
+const PROTECTED_PREFIXES = ["/account", "/checkout", "/partner/dashboard", "/partner/vehicles", "/partner/bookings", "/partner/earnings", "/admin"];
 
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
+  // Lets requireUser() send an expired session back to the page it came from.
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-current-path", `${pathname}${search}`);
+  const next = () => NextResponse.next({ request: { headers: requestHeaders } });
   const isProtected = PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
-  if (!isProtected) return NextResponse.next();
+  if (!isProtected) return next();
 
   const hasSession = request.cookies.has(SESSION_COOKIE);
   if (!hasSession) {
     const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("next", pathname);
+    loginUrl.searchParams.set("next", `${pathname}${search}`);
     return NextResponse.redirect(loginUrl);
   }
 
-  return NextResponse.next();
+  return next();
 }
 
 export const config = {

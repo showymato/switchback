@@ -13,9 +13,9 @@ import type { DbClient } from "@/db";
 export const ALLOWED_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
   draft: ["pending_checkout", "expired"],
   pending_checkout: ["awaiting_payment", "expired", "cancelled"],
-  awaiting_payment: ["confirmed", "payment_failed", "expired"],
+  awaiting_payment: ["confirmed", "payment_failed", "expired", "cancelled"],
   payment_failed: ["awaiting_payment", "expired", "cancelled"],
-  pending_partner_confirmation: ["confirmed", "cancelled"],
+  pending_partner_confirmation: ["confirmed", "cancelled", "cancellation_requested"],
   confirmed: ["cancellation_requested", "pickup_in_progress", "disputed", "cancelled"],
   cancellation_requested: ["cancelled", "refund_pending", "confirmed"],
   cancelled: ["refund_pending", "refunded"],

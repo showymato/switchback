@@ -84,6 +84,10 @@ function pgErrorCode(err: unknown): string | undefined {
   return pgErrorCode((err as { cause?: unknown }).cause);
 }
 
+export function isPostgresUniqueViolation(err: unknown): boolean {
+  return pgErrorCode(err) === "23505";
+}
+
 export function isPostgresExclusionViolation(err: unknown): boolean {
   return pgErrorCode(err) === "23P01";
 }

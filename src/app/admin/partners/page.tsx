@@ -1,7 +1,9 @@
+import { requireRole } from "@/lib/auth";
 import { listPartnersForAdmin } from "@/server/queries/admin";
 import { EmptyState, PageHeader, Row, RowList, StatusBadge } from "@/components/dashboard/ui";
 
 export default async function AdminPartnersPage() {
+  await requireRole("admin", "super_admin");
   const partnersList = await listPartnersForAdmin();
   const pending = partnersList.filter((p) => p.status === "submitted" || p.status === "under_review").length;
 

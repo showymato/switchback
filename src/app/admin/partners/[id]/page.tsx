@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
+import { requireRole } from "@/lib/auth";
 import { getPartnerDetailForAdmin } from "@/server/queries/admin";
 import { Separator } from "@/components/ui/separator";
 import { ApprovePartnerButton, RejectPartnerForm, SuspendPartnerForm } from "@/components/admin/PartnerActions";
 import { DetailGrid, EmptyState, PageHeader, Panel, Row, StatusBadge } from "@/components/dashboard/ui";
 
 export default async function AdminPartnerDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireRole("admin", "super_admin");
   const { id } = await params;
   const detail = await getPartnerDetailForAdmin(id);
   if (!detail) notFound();

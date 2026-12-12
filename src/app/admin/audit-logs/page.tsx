@@ -1,8 +1,10 @@
+import { requireRole } from "@/lib/auth";
 import { listAuditLogs } from "@/server/queries/admin";
 import { formatDateTimeIst } from "@/lib/format";
 import { EmptyState, PageHeader, RowList } from "@/components/dashboard/ui";
 
 export default async function AdminAuditLogsPage() {
+  await requireRole("admin", "super_admin");
   const logs = await listAuditLogs();
 
   return (

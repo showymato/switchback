@@ -1,9 +1,11 @@
+import { requireRole } from "@/lib/auth";
 import { listOpenDisputesForAdmin } from "@/server/queries/admin";
 import { formatDateTimeIst } from "@/lib/format";
 import { ResolveDisputeForm } from "@/components/admin/ResolveDisputeForm";
 import { EmptyState, PageHeader, Panel } from "@/components/dashboard/ui";
 
 export default async function AdminDisputesPage() {
+  await requireRole("admin", "super_admin");
   const items = await listOpenDisputesForAdmin();
 
   return (

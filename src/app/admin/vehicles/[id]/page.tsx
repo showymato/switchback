@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { requireRole } from "@/lib/auth";
 import { getVehicleDetailForAdmin } from "@/server/queries/admin";
 import { Separator } from "@/components/ui/separator";
 import { formatPaise, titleCase } from "@/lib/format";
@@ -7,6 +8,7 @@ import { ApproveVehicleButton, RejectVehicleForm, SuspendVehicleForm } from "@/c
 import { DetailGrid, PageHeader, Panel, StatusBadge } from "@/components/dashboard/ui";
 
 export default async function AdminVehicleDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireRole("admin", "super_admin");
   const { id } = await params;
   const detail = await getVehicleDetailForAdmin(id);
   if (!detail) notFound();

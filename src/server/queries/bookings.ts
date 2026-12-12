@@ -1,5 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
+import { isUuid } from "@/lib/ids";
 import {
   bookingPriceSnapshots,
   bookingStatusEvents,
@@ -12,6 +13,7 @@ import {
 } from "@/db/schema";
 
 export async function getBookingForCustomer(bookingId: string, customerUserId: string) {
+  if (!isUuid(bookingId)) return null;
   const [row] = await db
     .select({ booking: bookings, vehicle: vehicles, partner: partners, pickupLocation: pickupLocations })
     .from(bookings)
@@ -30,7 +32,7 @@ export async function getBookingForCustomer(bookingId: string, customerUserId: s
     .orderBy(desc(bookingPriceSnapshots.createdAt))
     .limit(1);
 
-  const [payment] = await db.select().from(payments).where(eq(payments.bookingId, bookingId)).limit(1);
+  const [payment] = await db.select().from(payments).where(eq(payments.bookingId, bookingId)).orderBy(desc(payments.createdAt)).limit(1);
   const bookingRefunds = await db.select().from(refunds).where(eq(refunds.bookingId, bookingId));
   const events = await db
     .select()

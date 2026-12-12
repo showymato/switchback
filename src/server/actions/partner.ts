@@ -17,7 +17,14 @@ import {
 import { createSession, hashPassword, requireRole } from "@/lib/auth";
 import { transitionBooking } from "@/server/services/bookingStateMachine";
 import { getPartnerBookingDetail, getPartnerForOwner } from "@/server/queries/partners";
+import { isPostgresUniqueViolation } from "@/server/services/availability";
+import { parseIst } from "@/lib/search";
 import type { ActionResult } from "./auth";
+
+/** Blank inputs submit as ""; drop them so optional numbers stay empty (not 0) and optional selects validate. */
+function filledEntries(formData: FormData) {
+  return Object.fromEntries([...formData.entries()].filter(([, value]) => value !== ""));
+}
 
 const applySchema = z.object({
   fullName: z.string().trim().min(2),
@@ -112,8 +119,7 @@ export async function createVehicleAction(_prev: ActionResult | null, formData: 
   const partner = await getPartnerForOwner(user.id);
   if (!partner) return { ok: false, error: "No partner profile found for your account." };
 
-  const raw = Object.fromEntries(formData.entries());
-  const parsed = vehicleSchema.safeParse(raw);
+  const parsed = vehicleSchema.safeParse(filledEntries(formData));
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check the form." };
   }
@@ -121,35 +127,40 @@ export async function createVehicleAction(_prev: ActionResult | null, formData: 
 
   const slug = `${slugify(`${data.make}-${data.model}`)}-${slugify(data.registrationNumber)}`;
 
-  await db.insert(vehicles).values({
-    partnerId: partner.id,
-    pickupLocationId: data.pickupLocationId || null,
-    slug,
-    category: data.category,
-    make: data.make,
-    model: data.model,
-    year: data.year,
-    transmission: data.transmission,
-    fuelType: data.fuelType,
-    seatingCapacity: data.seatingCapacity,
-    engineCc: data.engineCc,
-    registrationNumber: data.registrationNumber,
-    // Partners enter whole-rupee amounts in the form; money is stored in paise everywhere else.
-    dailyRatePaise: data.dailyRatePaise * 100,
-    hourlyRatePaise: data.hourlyRatePaise != null ? data.hourlyRatePaise * 100 : undefined,
-    securityDepositPaise: data.securityDepositPaise * 100,
-    includedKmPerDay: data.includedKmPerDay,
-    extraKmRatePaise: data.extraKmRatePaise != null ? data.extraKmRatePaise * 100 : undefined,
-    deliveryChargePaise: data.deliveryChargePaise != null ? data.deliveryChargePaise * 100 : 0,
-    minRentalHours: data.minRentalHours,
-    description: data.description,
-    features: data.features ? data.features.split(",").map((f) => f.trim()).filter(Boolean) : [],
-    eligibilityRequirements: data.eligibilityRequirements
-      ? data.eligibilityRequirements.split(",").map((f) => f.trim()).filter(Boolean)
-      : [],
-    status: "submitted",
-    isListed: false,
-  });
+  try {
+    await db.insert(vehicles).values({
+      partnerId: partner.id,
+      pickupLocationId: data.pickupLocationId || null,
+      slug,
+      category: data.category,
+      make: data.make,
+      model: data.model,
+      year: data.year,
+      transmission: data.transmission,
+      fuelType: data.fuelType,
+      seatingCapacity: data.seatingCapacity,
+      engineCc: data.engineCc,
+      registrationNumber: data.registrationNumber,
+      // Partners enter whole-rupee amounts in the form; money is stored in paise everywhere else.
+      dailyRatePaise: data.dailyRatePaise * 100,
+      hourlyRatePaise: data.hourlyRatePaise != null ? data.hourlyRatePaise * 100 : undefined,
+      securityDepositPaise: data.securityDepositPaise * 100,
+      includedKmPerDay: data.includedKmPerDay,
+      extraKmRatePaise: data.extraKmRatePaise != null ? data.extraKmRatePaise * 100 : undefined,
+      deliveryChargePaise: data.deliveryChargePaise != null ? data.deliveryChargePaise * 100 : 0,
+      minRentalHours: data.minRentalHours,
+      description: data.description,
+      features: data.features ? data.features.split(",").map((f) => f.trim()).filter(Boolean) : [],
+      eligibilityRequirements: data.eligibilityRequirements
+        ? data.eligibilityRequirements.split(",").map((f) => f.trim()).filter(Boolean)
+        : [],
+      status: "submitted",
+      isListed: false,
+    });
+  } catch (err) {
+    if (isPostgresUniqueViolation(err)) return { ok: false, error: "A vehicle with that registration number is already listed." };
+    throw err;
+  }
 
   revalidatePath("/partner/vehicles");
   redirect("/partner/vehicles");
@@ -211,8 +222,9 @@ export async function blockMaintenanceAction(_prev: ActionResult | null, formDat
   const [vehicle] = await db.select().from(vehicles).where(eq(vehicles.id, parsed.data.vehicleId)).limit(1);
   if (!vehicle || vehicle.partnerId !== partner.id) return { ok: false, error: "Vehicle not found." };
 
-  const startsAt = new Date(`${parsed.data.startsAt}:00+05:30`);
-  const endsAt = new Date(`${parsed.data.endsAt}:00+05:30`);
+  const startsAt = parseIst(parsed.data.startsAt);
+  const endsAt = parseIst(parsed.data.endsAt);
+  if (!startsAt || !endsAt) return { ok: false, error: "Choose valid start and end dates." };
   if (endsAt <= startsAt) return { ok: false, error: "End must be after start." };
 
   await db.insert(availabilityBlocks).values({
@@ -240,7 +252,7 @@ export async function recordInspectionAction(_prev: ActionResult | null, formDat
   const partner = await getPartnerForOwner(user.id);
   if (!partner) return { ok: false, error: "No partner profile found." };
 
-  const parsed = handoverSchema.safeParse(Object.fromEntries(formData.entries()));
+  const parsed = handoverSchema.safeParse(filledEntries(formData));
   if (!parsed.success) return { ok: false, error: "Please check the form." };
 
   const detail = await getPartnerBookingDetail(partner.id, parsed.data.bookingId);

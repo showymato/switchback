@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { logIn, type ActionResult } from "@/server/actions/auth";
+import { safeNextPath } from "@/lib/safe-next";
 
 const initialState: ActionResult | null = null;
 
@@ -15,14 +16,14 @@ export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
+  const next = searchParams.get("next");
+
   useEffect(() => {
     if (state?.ok) {
-      const next = searchParams.get("next");
-      // Same-site paths only: "//host" and "/\\host" are protocol-relative and would leave the site.
-      router.push(next && /^\/(?![\/\\])/.test(next) ? next : "/account");
+      router.push(safeNextPath(next));
       router.refresh();
     }
-  }, [state, router, searchParams]);
+  }, [state, router, next]);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -43,7 +44,7 @@ export function LoginForm() {
 
       <p className="text-center text-sm text-muted-foreground">
         New here?{" "}
-        <Link href="/signup" className="text-primary underline">
+        <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} className="text-primary underline">
           Create an account
         </Link>
       </p>

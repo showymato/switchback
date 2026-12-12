@@ -1,8 +1,10 @@
+import { requireRole } from "@/lib/auth";
 import { listBookingsForAdmin } from "@/server/queries/admin";
 import { EmptyState, PageHeader, Row, RowList, StatusBadge } from "@/components/dashboard/ui";
 import { formatDateTimeIst } from "@/lib/format";
 
 export default async function AdminBookingsPage() {
+  await requireRole("admin", "super_admin");
   const bookings = await listBookingsForAdmin();
 
   return (

@@ -1,9 +1,11 @@
+import { requireRole } from "@/lib/auth";
 import { listPendingRefundsForAdmin } from "@/server/queries/admin";
 import { formatPaise } from "@/lib/format";
 import { ProcessRefundButton } from "@/components/admin/ProcessRefundButton";
 import { EmptyState, PageHeader, Row, RowList, StatusBadge } from "@/components/dashboard/ui";
 
 export default async function AdminRefundsPage() {
+  await requireRole("admin", "super_admin");
   const items = await listPendingRefundsForAdmin();
   const total = items.reduce((sum, { refund }) => sum + refund.amountPaise, 0);
 
