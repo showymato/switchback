@@ -81,8 +81,10 @@ network.
 
 Shipped: brand system, navigation and mega menu, booking-first hero wired to real search, rebuilt
 results page (filters, chips, sort, skeletons, empty states), GOibex Radar map, new vehicle cards.
-Not yet done, by design (later phases): vehicle detail page and checkout redesign, digital rental
-pass, Field Guide, favourites / compare / recently viewed, dashboard redesign.
+Phase 2 (same month) added: vehicle detail redesign (spec sheet, pickup map, live price and
+availability for searched dates, sticky booking panel), checkout redesign (progress steps, hold
+timer), a printable rental pass, the Field Guide, saved vehicles / recently viewed / compare, and a
+restyle of the shared dashboard components.
 
 Known gaps in what shipped:
 
@@ -102,3 +104,11 @@ Known gaps in what shipped:
 - **Unit tests for the new search model** (`tests/search-model.test.ts`) were not run with Vitest in
   the build environment (Node 20.16, below the suite's Node 22.12 floor); the same assertions were
   run directly with `tsx` and passed.
+- **Saved vehicles and recently viewed live in the browser** (localStorage), not the account, so they
+  don't follow a traveller between devices. Compare holds up to three listings.
+- **The rental pass has no QR code or partner-side scanner.** Partners check the booking reference
+  against their bookings list. Passes for sandbox (test-mode) payments are labelled as test bookings.
+- **Field Guide content is static editorial** in `src/content/field-guide.ts`. It deliberately avoids
+  stating permit rules, fees or opening dates as current fact; there is no CMS.
+- **Dashboards were restyled through the shared components** (`components/dashboard/ui.tsx`), not
+  redesigned page by page.

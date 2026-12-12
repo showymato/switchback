@@ -1,0 +1,11 @@
+"use client";
+
+import { useEffect } from "react";
+import { recordRecentlyViewed } from "@/lib/garage";
+
+export function RecordView({ slug }: { slug: string }) {
+  useEffect(() => {
+    recordRecentlyViewed(slug);
+  }, [slug]);
+  return null;
+}

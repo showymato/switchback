@@ -350,3 +350,21 @@
     }
   }
 }
+
+/* Rental pass: print only the pass, with its colours. */
+@media print {
+  body:has(#rental-pass) * {
+    visibility: hidden;
+  }
+  #rental-pass,
+  #rental-pass * {
+    visibility: visible;
+  }
+  #rental-pass {
+    position: absolute;
+    inset: 0 0 auto 0;
+    margin: 0 auto;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

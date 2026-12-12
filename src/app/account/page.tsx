@@ -20,7 +20,7 @@ export default async function AccountOverviewPage() {
   return (
     <div className="space-y-1">
       {/* ------------------------------------------------------------ welcome */}
-      <Reveal className="relative mb-6 overflow-hidden rounded-[6px] bg-navy text-white">
+      <Reveal className="relative mb-6 overflow-hidden rounded-[10px] bg-alpine-deep text-ivory">
         <Image
           src="/images/hero-himalaya.jpg"
           alt=""
@@ -29,14 +29,14 @@ export default async function AccountOverviewPage() {
           sizes="(min-width: 1024px) 900px, 100vw"
           className="object-cover object-[70%_45%] opacity-55"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-navy via-navy/85 to-navy/10" />
+        <div className="absolute inset-0 bg-gradient-to-r from-alpine-deep via-alpine-deep/85 to-alpine-deep/10" />
         <div className="relative flex min-h-[260px] flex-col justify-between gap-8 p-6 sm:p-8">
-          <Eyebrow>Traveller account</Eyebrow>
+          <Eyebrow className="text-ivory/70">Traveller account</Eyebrow>
           <div>
             <h1 className="font-heading max-w-xl text-[clamp(2rem,1.5rem+2vw,3.25rem)] leading-[0.98]">
               Welcome back, {user.fullName.split(" ")[0]}.
             </h1>
-            <p className="mt-3 max-w-md text-sm text-white/70">
+            <p className="mt-3 max-w-md text-sm text-ivory/75">
               {next
                 ? `Your next ride: ${next.vehicle.make} ${next.vehicle.model}, ${formatDateTimeIst(next.booking.startsAt)}.`
                 : "No trips on the calendar yet. The road always asks for one more turn."}
@@ -50,7 +50,7 @@ export default async function AccountOverviewPage() {
               render={<Link href="/account/bookings" />}
               nativeButton={false}
               size="lg"
-              className="bg-white/10 text-white hover:bg-white/20"
+              className="bg-ivory/10 text-ivory hover:bg-ivory/20"
             >
               My bookings
             </Button>

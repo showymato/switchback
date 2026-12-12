@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
+import { Ticket } from "lucide-react";
 import { eq } from "drizzle-orm";
 import { requireUser } from "@/lib/auth";
 import { getBookingForCustomer } from "@/server/queries/bookings";
@@ -11,6 +13,7 @@ import { DisputeForm } from "@/components/checkout/DisputeForm";
 import { DetailGrid, Line, PageHeader, Panel, StatusBadge } from "@/components/dashboard/ui";
 
 const CANCELLABLE = ["pending_checkout", "awaiting_payment", "payment_failed", "pending_partner_confirmation", "confirmed"];
+const HAS_PASS = ["pending_partner_confirmation", "confirmed", "pickup_in_progress", "active", "return_in_progress"];
 const DISPUTABLE = ["active", "return_in_progress", "completed"];
 
 export default async function BookingDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -30,7 +33,21 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
         title={`${vehicle.make} ${vehicle.model}`}
         status={booking.status}
         description={`${partner.businessName}${pickupLocation ? ` · ${pickupLocation.addressLine}` : ""}`}
-        actions={CANCELLABLE.includes(booking.status) ? <CancelBookingButton bookingId={booking.id} /> : undefined}
+        actions={
+          HAS_PASS.includes(booking.status) || CANCELLABLE.includes(booking.status) ? (
+            <>
+              {HAS_PASS.includes(booking.status) && (
+                <Link
+                  href={`/account/bookings/${booking.id}/pass`}
+                  className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-expedition px-4 text-[14px] font-semibold text-asphalt hover:bg-[#f07a4b]"
+                >
+                  <Ticket className="size-4" aria-hidden /> Rental pass
+                </Link>
+              )}
+              {CANCELLABLE.includes(booking.status) && <CancelBookingButton bookingId={booking.id} />}
+            </>
+          ) : undefined
+        }
       />
 
       <div className="grid gap-1 lg:grid-cols-[minmax(0,1fr)_360px]">

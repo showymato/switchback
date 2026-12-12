@@ -4,11 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight, ChevronDown, Map, Menu, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Heart, Map, Menu, X } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { VehicleGlyph } from "@/components/brand/VehicleGlyph";
 import { CATEGORIES, CATEGORY_LABEL, CATEGORY_PATH } from "@/lib/search";
 import { cn } from "@/lib/utils";
+import { useGarage } from "@/lib/garage";
 
 export interface AccountLink {
   href: string;
@@ -18,6 +19,7 @@ export interface AccountLink {
 
 const LINKS = [
   { href: "/radar", label: "Explore map" },
+  { href: "/field-guide", label: "Field Guide" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/partner", label: "List your fleet" },
 ];
@@ -149,6 +151,7 @@ export function HeaderClient({ account }: { account: AccountLink }) {
           </nav>
 
           <div className="ml-auto hidden items-center gap-1 lg:flex">
+            <SavedLink className={linkClass} onMouseEnter={closeSoon} />
             <Link href="/account/bookings" className={linkClass} onMouseEnter={closeSoon}>
               My bookings
             </Link>
@@ -287,6 +290,7 @@ export function HeaderClient({ account }: { account: AccountLink }) {
                 {[
                   { href: "/vehicles", label: "All vehicles" },
                   ...LINKS,
+                  { href: "/saved", label: "Saved vehicles" },
                   { href: "/account/bookings", label: "My bookings" },
                   { href: "/help", label: "Help" },
                 ].map((l) => (
@@ -312,5 +316,20 @@ export function HeaderClient({ account }: { account: AccountLink }) {
         )}
       </AnimatePresence>
     </>
+  );
+}
+
+function SavedLink({ className, onMouseEnter }: { className: string; onMouseEnter: () => void }) {
+  const count = useGarage("saved").length;
+  return (
+    <Link href="/saved" className={cn(className, "inline-flex items-center gap-1.5")} onMouseEnter={onMouseEnter}>
+      <Heart className={cn("size-4", count > 0 && "fill-expedition text-expedition")} strokeWidth={1.75} aria-hidden />
+      <span className="sr-only">Saved vehicles</span>
+      {count > 0 && (
+        <span className="tabular text-[13px]" aria-label={`${count} saved`}>
+          {count}
+        </span>
+      )}
+    </Link>
   );
 }

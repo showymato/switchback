@@ -44,14 +44,27 @@ export function CheckoutPanel({
 
   if (status === "confirmed") {
     return (
-      <div className="flex items-start gap-3 rounded-sm border border-primary/30 bg-primary/5 p-6">
-        <CheckCircle2 className="mt-0.5 h-5 w-5 text-primary" />
-        <div>
-          <p className="font-medium text-foreground">Booking confirmed</p>
-          <p className="mt-1 text-sm text-muted-foreground">Your payment was captured and the vehicle is reserved for you.</p>
-          <Button render={<Link href={`/account/bookings/${bookingId}`} />} nativeButton={false} className="mt-3" size="sm">
-            View booking
-          </Button>
+      <div className="rounded-[10px] bg-alpine p-6 text-ivory">
+        <CheckCircle2 className="size-7 text-[#9fd8a8]" aria-hidden />
+        <p className="mt-3 font-heading text-[22px]">You&apos;re booked.</p>
+        <p className="mt-1 text-[14.5px] text-ivory/80">
+          {existingPayment?.isSandbox
+            ? "Test-mode booking: the payment was simulated, no money moved."
+            : "Payment captured. The vehicle is reserved for you."}
+        </p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link
+            href={`/account/bookings/${bookingId}/pass`}
+            className="inline-flex h-11 items-center rounded-[6px] bg-expedition px-5 text-[15px] font-semibold text-asphalt hover:bg-[#f07a4b]"
+          >
+            Open rental pass
+          </Link>
+          <Link
+            href={`/account/bookings/${bookingId}`}
+            className="inline-flex h-11 items-center rounded-[6px] bg-ivory/10 px-5 text-[15px] font-medium text-ivory hover:bg-ivory/20"
+          >
+            Booking details
+          </Link>
         </div>
       </div>
     );
@@ -59,7 +72,7 @@ export function CheckoutPanel({
 
   if (status === "cancelled" || status === "expired") {
     return (
-      <div className="flex items-start gap-3 rounded-sm border border-destructive/30 bg-destructive/5 p-6">
+      <div className="flex items-start gap-3 rounded-[10px] border border-destructive/30 bg-destructive/5 p-6">
         <XCircle className="mt-0.5 h-5 w-5 text-destructive" />
         <div>
           <p className="font-medium text-foreground">
@@ -111,7 +124,7 @@ export function CheckoutPanel({
 
   if (status === "payment_failed") {
     return (
-      <div className="rounded-sm border border-border bg-card p-6">
+      <div className="rounded-[10px] bg-ivory p-6 ring-1 ring-asphalt/[0.08]">
         <p className="flex items-center gap-2 text-sm text-destructive">
           <XCircle className="h-4 w-4" /> Your last payment attempt failed.
         </p>
@@ -124,39 +137,85 @@ export function CheckoutPanel({
   }
 
   return (
-    <div className="rounded-sm border border-border bg-card p-6">
-      {secondsLeft != null && secondsLeft > 0 && (
-        <p className="mb-3 text-sm text-muted-foreground">
-          Hold expires in <span className="font-medium text-foreground">{Math.floor(secondsLeft / 60)}m {secondsLeft % 60}s</span>
+    <div className="rounded-[10px] bg-ivory p-6 shadow-[0_24px_60px_-28px_rgb(25_28_25/0.35)] ring-1 ring-asphalt/[0.08]">
+      <h2 className="font-heading text-[20px] text-asphalt">Payment</h2>
+      {secondsLeft != null && secondsLeft > 0 && <HoldTimer secondsLeft={secondsLeft} />}
+      {secondsLeft === 0 && (
+        <p role="alert" className="mt-4 text-[14px] text-expedition-ink">Your hold has expired. Refresh this page to check whether the vehicle is still free.</p>
+      )}
+
+      {orderError && (
+        <p role="alert" className="mt-4 text-[14px] text-expedition-ink">
+          {orderError}
         </p>
       )}
-      {secondsLeft === 0 && (
-        <p className="mb-3 text-sm text-destructive">Your hold has expired — refresh this page to confirm.</p>
-      )}
-
-      {orderError && <p className="mb-3 text-sm text-destructive">{orderError}</p>}
 
       {!sandboxOrder ? (
-        <Button onClick={handleProceed} disabled={isPending} className="w-full">
-          {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Proceed to payment"}
-        </Button>
+        <button
+          type="button"
+          onClick={handleProceed}
+          disabled={isPending || secondsLeft === 0}
+          className="mt-5 flex h-12 w-full items-center justify-center rounded-[6px] bg-expedition text-[15px] font-semibold text-asphalt hover:bg-[#f07a4b] disabled:opacity-60"
+        >
+          {isPending ? <Loader2 className="size-4 animate-spin" aria-label="Preparing payment" /> : "Continue to payment"}
+        </button>
       ) : (
-        <div className="space-y-3">
-          <div className="rounded-sm border border-dashed border-border bg-muted/50 p-3 text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">Sandbox payment.</span> No real Razorpay account is
-            configured for this environment, so this step simulates the provider&apos;s checkout outcome instead of
-            charging a real card. See README for how to switch to live Razorpay keys.
+        <div className="mt-5 space-y-3">
+          <div className="rounded-[8px] border border-dashed border-expedition/60 bg-expedition/[0.06] p-4 text-[13.5px] text-asphalt/85">
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-expedition-ink">Test mode · no money moves</p>
+            <p className="mt-1.5">
+              No live payment provider is configured for this site yet, so this step simulates the provider&apos;s answer
+              instead of charging a card. A booking made here is a test booking.
+            </p>
           </div>
-          <div className="flex gap-2">
-            <Button className="flex-1" onClick={() => handleSandboxConfirm("success")} disabled={confirming !== null}>
-              {confirming === "success" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Simulate: Pay now (success)"}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button className="h-11" onClick={() => handleSandboxConfirm("success")} disabled={confirming !== null}>
+              {confirming === "success" ? <Loader2 className="size-4 animate-spin" /> : "Simulate success"}
             </Button>
-            <Button className="flex-1" variant="outline" onClick={() => handleSandboxConfirm("failure")} disabled={confirming !== null}>
-              {confirming === "failure" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Simulate: Payment fails"}
+            <Button className="h-11" variant="outline" onClick={() => handleSandboxConfirm("failure")} disabled={confirming !== null}>
+              {confirming === "failure" ? <Loader2 className="size-4 animate-spin" /> : "Simulate failure"}
             </Button>
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** 15-minute hold shown as a draining ring, plus a plain-text countdown for screen readers. */
+function HoldTimer({ secondsLeft }: { secondsLeft: number }) {
+  const total = 15 * 60;
+  const pct = Math.min(1, secondsLeft / total);
+  const r = 18;
+  const c = 2 * Math.PI * r;
+  const m = Math.floor(secondsLeft / 60);
+  const sec = String(secondsLeft % 60).padStart(2, "0");
+  return (
+    <div className="mt-4 flex items-center gap-3 rounded-[8px] bg-ivory-deep p-3">
+      <svg viewBox="0 0 44 44" className="size-11 -rotate-90" aria-hidden>
+        <circle cx="22" cy="22" r={r} fill="none" stroke="currentColor" strokeWidth="3" className="text-asphalt/10" />
+        <circle
+          cx="22"
+          cy="22"
+          r={r}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - pct)}
+          className={secondsLeft < 120 ? "text-expedition" : "text-alpine"}
+        />
+      </svg>
+      <div>
+        <p className="font-mono text-[18px] tabular text-asphalt">
+          {m}:{sec}
+        </p>
+        <p className="text-[12.5px] text-olive-ink">Vehicle held for you while you pay</p>
+      </div>
+      <span className="sr-only" aria-live="polite">
+        {secondsLeft % 60 === 0 ? `${m} minutes left on your hold` : ""}
+      </span>
     </div>
   );
 }

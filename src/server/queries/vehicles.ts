@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { partners, pickupLocations, reviews, users, vehicleImages, vehicles, type VehicleCategory } from "@/db/schema";
 import { OCCUPYING_STATUSES } from "@/server/services/availability";
@@ -19,6 +19,8 @@ export interface VehicleSearchFilters {
   fourByFour?: boolean;
   delivery?: boolean;
   near?: { lat: number; lng: number };
+  /** Restrict to these listings (saved / compare / recently viewed). */
+  slugs?: string[];
   sort?: "recommended" | "relevance" | "price_asc" | "price_desc" | "distance";
 }
 
@@ -60,6 +62,10 @@ export async function searchVehicles(filters: VehicleSearchFilters) {
   if (filters.minSeats != null) conditions.push(gte(vehicles.seatingCapacity, filters.minSeats));
   if (filters.delivery) conditions.push(sql`'hotel_delivery' = ANY(${vehicles.pickupMethods})`);
   if (filters.fourByFour) conditions.push(sql`${vehicles.features}::text ~* ${FOUR_BY_FOUR_SQL_PATTERN}`);
+  if (filters.slugs) {
+    if (filters.slugs.length === 0) return [];
+    conditions.push(inArray(vehicles.slug, filters.slugs));
+  }
 
   const hasDates = Boolean(filters.startsAt && filters.endsAt && filters.endsAt > filters.startsAt);
   if (hasDates) {

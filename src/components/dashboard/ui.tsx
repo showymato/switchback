@@ -41,20 +41,18 @@ export function PageHeader({
   );
 }
 
-/** Orange bracketed mono label, e.g. `[ PARTNER ]`. */
+/** Small mono kicker above a title. Orange-ink keeps 4.5:1 on ivory. */
 export function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <span className={cn("technical-label inline-flex items-center gap-1 text-orange", className)}>
-      <span aria-hidden>[</span>
+    <span className={cn("inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-expedition-ink", className)}>
       {children}
-      <span aria-hidden>]</span>
     </span>
   );
 }
 
 /** Hairline with the rounded "tab" ends used across the landing page. */
 export function NotchRule({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("h-[9px] rounded-t-[4px] border border-b-0 border-foreground/15", className)} />;
+  return <div aria-hidden className={cn("h-px bg-asphalt/10", className)} />;
 }
 
 export function StatGrid({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -81,30 +79,30 @@ export function StatCard({
   const body = (
     <div
       className={cn(
-        "group relative flex h-full min-h-[148px] flex-col justify-between overflow-hidden rounded-[4px] p-4 transition-colors",
+        "group relative flex h-full min-h-[148px] flex-col justify-between overflow-hidden rounded-[8px] p-4 ring-1 ring-asphalt/[0.06] transition-colors",
         tone === "default" && "bg-card text-foreground",
-        tone === "navy" && "bg-navy text-white",
-        tone === "orange" && "bg-orange grain text-white",
+        tone === "navy" && "bg-alpine text-ivory",
+        tone === "orange" && "bg-expedition text-asphalt",
         href && tone === "default" && "hover:bg-[#fbfaf9]"
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <span className={cn("technical-label", tone === "default" ? "text-muted-foreground" : "text-white/70")}>{label}</span>
+        <span className={cn("technical-label", tone === "default" ? "text-muted-foreground" : tone === "orange" ? "text-asphalt/75" : "text-ivory/70")}>{label}</span>
         {index !== undefined && (
-          <span className={cn("technical-label", tone === "default" ? "text-orange" : "text-white/60")}>
+          <span className={cn("technical-label", tone === "default" ? "text-olive-ink" : tone === "orange" ? "text-asphalt/60" : "text-ivory/60")}>
             {String(index).padStart(2, "0")}
           </span>
         )}
       </div>
       <div>
         <div className="font-heading text-[clamp(1.6rem,1.3rem+1.2vw,2.4rem)] leading-none tabular-nums">{value}</div>
-        {hint && <div className={cn("mt-2 text-xs", tone === "default" ? "text-muted-foreground" : "text-white/70")}>{hint}</div>}
+        {hint && <div className={cn("mt-2 text-xs", tone === "default" ? "text-muted-foreground" : tone === "orange" ? "text-asphalt/75" : "text-ivory/70")}>{hint}</div>}
       </div>
       {href && (
         <ArrowUpRight
           className={cn(
             "absolute bottom-4 right-4 size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5",
-            tone === "default" ? "text-foreground/40" : "text-white/70"
+            tone === "default" ? "text-foreground/40" : tone === "orange" ? "text-asphalt/70" : "text-ivory/70"
           )}
         />
       )}
@@ -142,12 +140,12 @@ export function Panel({
   delay?: number;
 }) {
   return (
-    <Reveal delay={delay} className={cn("rounded-[4px] bg-card", className)}>
+    <Reveal delay={delay} className={cn("rounded-[8px] bg-card ring-1 ring-asphalt/[0.06]", className)}>
       {(title || action) && (
         <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-4">
           <div>
             {eyebrow && <div className="technical-label mb-1 text-muted-foreground">{eyebrow}</div>}
-            {title && <h2 className="text-[0.95rem] font-medium text-foreground">{title}</h2>}
+            {title && <h2 className="font-heading text-[1.05rem] text-foreground">{title}</h2>}
           </div>
           {action}
         </div>
@@ -214,7 +212,7 @@ export function Row({
 /** White card that holds Rows. */
 export function RowList({ children, className, delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
   return (
-    <Reveal delay={delay} className={cn("overflow-hidden rounded-[4px] bg-card", className)}>
+    <Reveal delay={delay} className={cn("overflow-hidden rounded-[8px] bg-card ring-1 ring-asphalt/[0.06]", className)}>
       {children}
     </Reveal>
   );
@@ -234,7 +232,7 @@ export function EmptyState({
   return (
     <Reveal
       className={cn(
-        "flex flex-col items-center justify-center rounded-[4px] border border-dashed border-foreground/15 bg-card/60 px-6 py-14 text-center",
+        "flex flex-col items-center justify-center rounded-[8px] border border-dashed border-foreground/15 bg-card/60 px-6 py-14 text-center",
         className
       )}
     >
@@ -319,7 +317,7 @@ export function StatusBadge({ status, size = "sm", className }: { status: string
         tone === "ok" && "bg-success-soft text-success",
         tone === "pending" && "bg-warning-soft text-warning",
         tone === "danger" && "bg-danger-soft text-destructive",
-        tone === "active" && "bg-navy text-white",
+        tone === "active" && "bg-alpine text-ivory",
         !tone && "bg-secondary text-secondary-foreground",
         className
       )}
@@ -349,7 +347,7 @@ export function Notice({
   return (
     <Reveal
       className={cn(
-        "mb-6 flex gap-4 rounded-[4px] border-l-[3px] bg-card px-5 py-4 text-sm",
+        "mb-6 flex gap-4 rounded-[8px] border-l-[3px] bg-card px-5 py-4 text-sm",
         tone === "info" && "border-navy",
         tone === "warning" && "border-orange",
         tone === "danger" && "border-destructive"

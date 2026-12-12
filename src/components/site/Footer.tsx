@@ -10,6 +10,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/cars", label: "Cars" },
       { href: "/suvs", label: "SUVs & 4×4" },
       { href: "/radar", label: "GOibex Radar" },
+      { href: "/saved", label: "Saved vehicles" },
     ],
   },
   {
@@ -17,6 +18,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
     links: [
       { href: "/about", label: "About" },
       { href: "/how-it-works", label: "How it works" },
+      { href: "/field-guide", label: "Field Guide" },
       { href: "/safety", label: "Safety" },
       { href: "/partner", label: "List your fleet" },
     ],

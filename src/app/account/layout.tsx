@@ -5,6 +5,7 @@ import { DashboardShell, type DashboardNavItem } from "@/components/dashboard/Da
 const NAV_ITEMS: DashboardNavItem[] = [
   { href: "/account", label: "Overview", icon: "overview" },
   { href: "/account/bookings", label: "My bookings", icon: "bookings" },
+  { href: "/saved", label: "Saved vehicles", icon: "saved" },
   { href: "/account/support", label: "Support", icon: "support" },
   { href: "/account/profile", label: "Profile", icon: "profile" },
 ];

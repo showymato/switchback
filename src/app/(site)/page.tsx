@@ -6,6 +6,8 @@ import { CategoryCatalogue } from "@/components/home/CategoryCatalogue";
 import { RadarPreview, type PreviewVehicle } from "@/components/home/RadarPreview";
 import { VehicleCard } from "@/components/vehicles/VehicleCard";
 import { Reveal } from "@/components/motion/Reveal";
+import { GuideCard } from "@/components/field-guide/GuideCard";
+import { FIELD_GUIDE } from "@/content/field-guide";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import {
   getCategorySummary,
@@ -299,6 +301,30 @@ export default async function HomePage() {
           </ul>
         </section>
       )}
+
+      {/* ------------------------------------------------ field guide */}
+      <section aria-labelledby="guide-title" className="mx-auto max-w-[1400px] px-4 py-24 sm:px-6 lg:px-10 lg:py-28">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-olive-ink">06 — Field Guide</p>
+            <h2 id="guide-title" className="font-display mt-4 text-[clamp(2.2rem,1.5rem+3vw,4rem)] text-asphalt">
+              Know the road first.
+            </h2>
+          </div>
+          <Link href="/field-guide" className="inline-flex h-10 items-center gap-2 rounded-[6px] border border-asphalt/15 px-4 text-[14px] font-medium text-asphalt hover:border-asphalt/40">
+            All guides <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </div>
+        <ul className="mt-12 grid gap-x-8 gap-y-12 md:grid-cols-3">
+          {FIELD_GUIDE.slice(0, 3).map((a, i) => (
+            <li key={a.slug}>
+              <Reveal delay={i * 0.06}>
+                <GuideCard article={a} />
+              </Reveal>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {/* ------------------------------------------------ partners */}
       <section aria-labelledby="partner-title" className="mx-auto max-w-[1400px] px-4 py-24 sm:px-6 lg:px-10 lg:py-28">

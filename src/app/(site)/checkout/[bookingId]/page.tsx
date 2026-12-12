@@ -1,13 +1,21 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { BadgeCheck, CalendarClock, MapPin, RefreshCcw, ShieldCheck } from "lucide-react";
+import type { Metadata } from "next";
+import { BadgeCheck, CalendarClock, Check, MapPin } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getBookingForCustomer } from "@/server/queries/bookings";
 import { formatDateTimeIst, formatPaise, titleCase } from "@/lib/format";
-import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
+import { formatDuration } from "@/lib/search";
 import { CheckoutPanel } from "@/components/checkout/CheckoutPanel";
-import { Reveal } from "@/components/motion/Reveal";
+import { VehicleImage } from "@/components/vehicles/VehicleImage";
+import { vehicleImages, type VehicleCategory } from "@/db/schema";
+import { db } from "@/db";
+import { asc, eq } from "drizzle-orm";
+import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "Checkout" };
+
+const STEPS = ["Vehicle & dates", "Driver", "Payment", "Rental pass"];
 
 export default async function CheckoutPage({ params }: { params: Promise<{ bookingId: string }> }) {
   const { bookingId } = await params;
@@ -17,131 +25,171 @@ export default async function CheckoutPage({ params }: { params: Promise<{ booki
   if (!data) redirect("/account/bookings");
 
   const { booking, vehicle, partner, pickupLocation, snapshot, payment } = data;
+  const [image] = await db
+    .select({ fileKey: vehicleImages.fileKey })
+    .from(vehicleImages)
+    .where(eq(vehicleImages.vehicleId, vehicle.id))
+    .orderBy(asc(vehicleImages.sortOrder))
+    .limit(1);
+
+  const confirmed = !["pending_checkout", "awaiting_payment", "payment_failed", "cancelled", "expired", "draft"].includes(booking.status);
+  const current = confirmed ? 3 : 2;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <Reveal>
-        <p className="text-sm text-muted-foreground">Booking reference</p>
-        <h1 className="mt-1 font-heading text-3xl text-foreground">{booking.reference}</h1>
-      </Reveal>
-
-      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-start">
-        <Reveal delay={0.05} className="space-y-6">
-          <div className="rounded-sm border border-border bg-card p-6">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="font-heading text-xl text-foreground">
-                  {vehicle.make} {vehicle.model}
-                </div>
-                <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-                  <BadgeCheck className="h-3.5 w-3.5 text-primary" />
-                  {partner.businessName}
-                  {pickupLocation ? ` · ${pickupLocation.area}` : ""}
-                </p>
-              </div>
-              <Badge variant="secondary">{titleCase(booking.status)}</Badge>
-            </div>
-
-            <div className="mt-5 grid grid-cols-2 gap-4 text-sm">
-              <div className="flex items-start gap-2">
-                <CalendarClock className="mt-0.5 h-4 w-4 text-primary" />
-                <div>
-                  <div className="text-xs text-muted-foreground">Pickup</div>
-                  <div className="font-medium text-foreground">{formatDateTimeIst(booking.startsAt)}</div>
-                </div>
-              </div>
-              <div className="flex items-start gap-2">
-                <CalendarClock className="mt-0.5 h-4 w-4 text-primary" />
-                <div>
-                  <div className="text-xs text-muted-foreground">Return</div>
-                  <div className="font-medium text-foreground">{formatDateTimeIst(booking.endsAt)}</div>
-                </div>
-              </div>
-              {pickupLocation && (
-                <div className="col-span-2 flex items-start gap-2">
-                  <MapPin className="mt-0.5 h-4 w-4 text-primary" />
-                  <div>
-                    <div className="text-xs text-muted-foreground">Pickup location</div>
-                    <div className="font-medium text-foreground">{pickupLocation.area}</div>
-                  </div>
-                </div>
+    <div className="mx-auto max-w-[1200px] px-4 pb-24 pt-8 sm:px-6 lg:px-10">
+      {/* progress */}
+      <ol className="flex flex-wrap items-center gap-x-2 gap-y-3" aria-label="Checkout progress">
+        {STEPS.map((label, i) => (
+          <li key={label} className="flex items-center gap-2" aria-current={i === current ? "step" : undefined}>
+            <span
+              className={cn(
+                "grid size-6 place-items-center rounded-full text-[12px] font-semibold",
+                i < current ? "bg-alpine text-ivory" : i === current ? "bg-expedition text-asphalt" : "bg-asphalt/[0.07] text-olive-ink"
               )}
-            </div>
+            >
+              {i < current ? <Check className="size-3.5" aria-hidden /> : i + 1}
+            </span>
+            <span className={cn("text-[13.5px]", i === current ? "font-semibold text-asphalt" : "text-olive-ink")}>{label}</span>
+            {i < STEPS.length - 1 && <span aria-hidden className="mx-1 hidden h-px w-8 bg-asphalt/15 sm:block" />}
+          </li>
+        ))}
+      </ol>
 
-            {snapshot && (
-              <>
-                <Separator className="my-5" />
-                <dl className="space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <dt className="text-muted-foreground">
-                      Rental ({snapshot.rentalDurationHours}h, {snapshot.rateBasis})
-                    </dt>
-                    <dd>{formatPaise(snapshot.subtotalPaise)}</dd>
-                  </div>
-                  {snapshot.deliveryChargePaise > 0 && (
-                    <div className="flex justify-between">
-                      <dt className="text-muted-foreground">Delivery / pickup charge</dt>
-                      <dd>{formatPaise(snapshot.deliveryChargePaise)}</dd>
-                    </div>
-                  )}
-                  {snapshot.discountPaise > 0 && (
-                    <div className="flex justify-between text-primary">
-                      <dt>Discount</dt>
-                      <dd>-{formatPaise(snapshot.discountPaise)}</dd>
-                    </div>
-                  )}
-                  {snapshot.taxPaise > 0 && (
-                    <div className="flex justify-between">
-                      <dt className="text-muted-foreground">Tax</dt>
-                      <dd>{formatPaise(snapshot.taxPaise)}</dd>
-                    </div>
-                  )}
-                  <div className="flex justify-between">
-                    <dt className="text-muted-foreground">Refundable security deposit</dt>
-                    <dd>{formatPaise(snapshot.depositPaise)}</dd>
-                  </div>
-                  <Separator className="my-2" />
-                  <div className="flex justify-between font-heading text-lg text-foreground">
-                    <dt>Total payable now</dt>
-                    <dd>{formatPaise(snapshot.totalPayablePaise)}</dd>
-                  </div>
-                </dl>
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Includes a fully refundable deposit of {formatPaise(snapshot.depositPaise)}, returned after your
-                  return inspection. See the cancellation policy agreed at booking time on your confirmation page.
+      <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-olive-ink">Booking {booking.reference}</p>
+          <h1 className="font-display mt-2 text-[clamp(2rem,1.4rem+2.6vw,3.5rem)] text-asphalt">
+            {booking.status === "pending_partner_confirmation"
+              ? "Paid. Waiting on the partner."
+              : confirmed
+                ? "Your ride is reserved."
+                : "Review and pay."}
+          </h1>
+        </div>
+        <span className="rounded-full bg-asphalt/[0.06] px-3 py-1 text-[13px] text-asphalt">{titleCase(booking.status)}</span>
+      </div>
+
+      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
+        <div className="space-y-6">
+          <section aria-label="Trip summary" className="overflow-hidden rounded-[10px] bg-ivory ring-1 ring-asphalt/[0.08]">
+            <div className="grid sm:grid-cols-[200px_minmax(0,1fr)]">
+              <div className="aspect-[4/3] bg-ivory-deep sm:aspect-auto">
+                <VehicleImage fileKey={image?.fileKey} category={vehicle.category as VehicleCategory} caption={false} className="h-full w-full object-cover" />
+              </div>
+              <div className="p-5 sm:p-6">
+                <p className="font-heading text-[22px] text-asphalt">
+                  {vehicle.make} {vehicle.model}
                 </p>
-              </>
-            )}
-          </div>
+                <p className="mt-1 flex items-center gap-1.5 text-[14px] text-olive-ink">
+                  {partner.status === "approved" && <BadgeCheck className="size-4 text-alpine" aria-hidden />}
+                  {partner.businessName}
+                </p>
+                <dl className="mt-5 grid gap-4 text-[14px] sm:grid-cols-2">
+                  <div className="flex gap-2.5">
+                    <CalendarClock className="mt-0.5 size-4 shrink-0 text-olive" aria-hidden />
+                    <div>
+                      <dt className="text-[12.5px] text-olive-ink">Pickup</dt>
+                      <dd className="font-medium text-asphalt">{formatDateTimeIst(booking.startsAt)}</dd>
+                    </div>
+                  </div>
+                  <div className="flex gap-2.5">
+                    <CalendarClock className="mt-0.5 size-4 shrink-0 text-olive" aria-hidden />
+                    <div>
+                      <dt className="text-[12.5px] text-olive-ink">Return</dt>
+                      <dd className="font-medium text-asphalt">{formatDateTimeIst(booking.endsAt)}</dd>
+                    </div>
+                  </div>
+                  {pickupLocation && (
+                    <div className="flex gap-2.5 sm:col-span-2">
+                      <MapPin className="mt-0.5 size-4 shrink-0 text-olive" aria-hidden />
+                      <div>
+                        <dt className="text-[12.5px] text-olive-ink">{titleCase(booking.pickupMethod)}</dt>
+                        <dd className="font-medium text-asphalt">
+                          {pickupLocation.name} · {pickupLocation.addressLine}, {pickupLocation.area}
+                        </dd>
+                      </div>
+                    </div>
+                  )}
+                </dl>
+              </div>
+            </div>
+          </section>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="flex items-center gap-2 rounded-sm border border-border bg-card px-4 py-3 text-xs text-muted-foreground">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-primary" /> Secure, verified partner
-            </div>
-            <div className="flex items-center gap-2 rounded-sm border border-border bg-card px-4 py-3 text-xs text-muted-foreground">
-              <RefreshCcw className="h-4 w-4 shrink-0 text-primary" /> Free cancellation window
-            </div>
-            <div className="flex items-center gap-2 rounded-sm border border-border bg-card px-4 py-3 text-xs text-muted-foreground">
-              <BadgeCheck className="h-4 w-4 shrink-0 text-primary" /> Deposit fully refundable
-            </div>
-          </div>
-        </Reveal>
+          {snapshot && (
+            <section aria-labelledby="price-title" className="rounded-[10px] bg-ivory p-5 ring-1 ring-asphalt/[0.08] sm:p-6">
+              <h2 id="price-title" className="font-heading text-[20px] text-asphalt">
+                What you pay
+              </h2>
+              <dl className="mt-4 space-y-2.5 text-[14.5px]">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-olive-ink">
+                    Rental · {formatDuration(snapshot.rentalDurationHours)} at {formatPaise(snapshot.baseRatePaise)}/
+                    {snapshot.rateBasis === "daily" ? "day" : "hour"}
+                  </dt>
+                  <dd className="tabular text-asphalt">{formatPaise(snapshot.subtotalPaise)}</dd>
+                </div>
+                {snapshot.deliveryChargePaise > 0 && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-olive-ink">Delivery / pickup charge</dt>
+                    <dd className="tabular text-asphalt">{formatPaise(snapshot.deliveryChargePaise)}</dd>
+                  </div>
+                )}
+                {snapshot.discountPaise > 0 && (
+                  <div className="flex justify-between gap-3 text-alpine">
+                    <dt>Discount</dt>
+                    <dd className="tabular">−{formatPaise(snapshot.discountPaise)}</dd>
+                  </div>
+                )}
+                {snapshot.taxPaise > 0 && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-olive-ink">Tax</dt>
+                    <dd className="tabular text-asphalt">{formatPaise(snapshot.taxPaise)}</dd>
+                  </div>
+                )}
+                <div className="flex justify-between gap-3">
+                  <dt className="text-olive-ink">Refundable security deposit</dt>
+                  <dd className="tabular text-asphalt">{formatPaise(snapshot.depositPaise)}</dd>
+                </div>
+                <div className="flex justify-between gap-3 border-t border-asphalt/10 pt-3 font-heading text-[19px] text-asphalt">
+                  <dt>Total {confirmed ? "paid" : "payable now"}</dt>
+                  <dd className="tabular">{formatPaise(snapshot.totalPayablePaise)}</dd>
+                </div>
+              </dl>
+              <p className="mt-3 text-[13px] text-olive-ink">
+                {formatPaise(snapshot.depositPaise)} of this is the deposit, returned after the return check. Cancel{" "}
+                {snapshot.cancellationPolicy.freeCancellationHours}h+ before pickup for a full refund.{" "}
+                <Link href="/cancellation-policy" className="link-underline text-asphalt">
+                  Policy
+                </Link>
+              </p>
+            </section>
+          )}
 
-        <Reveal delay={0.1}>
-          <div className="lg:sticky lg:top-24">
-            <CheckoutPanel
-              bookingId={booking.id}
-              status={booking.status}
-              holdExpiresAt={booking.holdExpiresAt?.toISOString() ?? null}
-              existingPayment={payment ? { status: payment.status, isSandbox: payment.isSandbox, orderId: payment.providerOrderId } : null}
-            />
-            <p className="mt-4 text-center text-sm text-muted-foreground">
-              <Link href="/account/bookings" className="link-underline">
-                View all my bookings
-              </Link>
-            </p>
-          </div>
-        </Reveal>
+          <section aria-labelledby="next-title" className="rounded-[10px] bg-alpine/[0.06] p-5 sm:p-6">
+            <h2 id="next-title" className="font-heading text-[18px] text-asphalt">
+              What happens next
+            </h2>
+            <ol className="mt-3 space-y-2 text-[14.5px] text-asphalt/85">
+              <li>1. Once paid, your rental pass appears in your account.</li>
+              <li>2. At pickup, show the pass with your original licence and a photo ID.</li>
+              <li>3. You and {partner.businessName} walk round the vehicle and record its condition, fuel and odometer.</li>
+            </ol>
+          </section>
+        </div>
+
+        <div className="lg:sticky lg:top-[calc(var(--header-h)+1.5rem)]">
+          <CheckoutPanel
+            bookingId={booking.id}
+            status={booking.status}
+            holdExpiresAt={booking.holdExpiresAt?.toISOString() ?? null}
+            existingPayment={payment ? { status: payment.status, isSandbox: payment.isSandbox, orderId: payment.providerOrderId } : null}
+          />
+          <p className="mt-4 text-center text-[14px] text-olive-ink">
+            <Link href="/account/bookings" className="link-underline">
+              All my bookings
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

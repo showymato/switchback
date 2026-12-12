@@ -15,6 +15,7 @@ import {
   Undo2,
   UserRound,
   Wallet,
+  Heart,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +34,7 @@ export const NAV_ICONS = {
   disputes: Scale,
   audit: ScrollText,
   ledger: ReceiptText,
+  saved: Heart,
 } as const;
 
 export type NavIconName = keyof typeof NAV_ICONS;

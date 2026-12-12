@@ -2,6 +2,7 @@ import { ViewTransition } from "react";
 import Link from "next/link";
 import { BadgeCheck, MapPin } from "lucide-react";
 import { VehicleImage } from "./VehicleImage";
+import { SaveButton } from "@/components/garage/SaveButton";
 import { formatPaise, titleCase } from "@/lib/format";
 import { formatKm } from "@/lib/geo";
 import { formatDuration, type SearchState } from "@/lib/search";
@@ -94,6 +95,7 @@ export function VehicleCard({
               </span>
             )}
           </div>
+          <SaveButton slug={vehicle.slug} name={`${vehicle.make} ${vehicle.model}`} className="absolute right-3 top-3" />
           {data.availabilityChecked && !quoteError && (
             <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-[4px] bg-asphalt/80 px-2 py-1 text-[11.5px] font-medium text-ivory backdrop-blur-sm">
               <span className="size-1.5 rounded-full bg-[#7fd18b]" aria-hidden /> Available for your dates
