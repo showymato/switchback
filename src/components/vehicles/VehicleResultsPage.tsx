@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import Link from "next/link";
 import { List, Map as MapIcon, X } from "lucide-react";
 import { VehicleCard } from "./VehicleCard";
@@ -64,6 +65,8 @@ export async function VehicleResultsPage({
       getPickupAreas(),
     ]);
   } catch (err) {
+    // Let Next's own control-flow errors (dynamic rendering, notFound) through.
+    unstable_rethrow(err);
     console.error("[results] search failed", err);
     loadError = true;
   }

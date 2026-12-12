@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Star } from "lucide-react";
@@ -23,6 +24,8 @@ async function safe<T>(label: string, fn: () => Promise<T>, fallback: T): Promis
   try {
     return await fn();
   } catch (err) {
+    // Let Next's own control-flow errors (dynamic rendering, notFound) through.
+    unstable_rethrow(err);
     console.error(`[home] ${label} unavailable`, err);
     return fallback;
   }

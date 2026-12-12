@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import type { Metadata } from "next";
 import { RadarExperience, type RadarVehicle } from "@/components/radar/RadarExperience";
 import { filtersFromSearch, getPickupAreas, searchVehicles } from "@/server/queries/vehicles";
@@ -22,6 +23,8 @@ export default async function RadarPage({ searchParams }: PageProps<"/radar">) {
       images: r.images.map((i) => ({ fileKey: i.fileKey })),
     }));
   } catch (err) {
+    // Let Next's own control-flow errors (dynamic rendering, notFound) through.
+    unstable_rethrow(err);
     console.error("[radar] search failed", err);
     failed = true;
   }

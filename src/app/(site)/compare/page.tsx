@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { BadgeCheck } from "lucide-react";
@@ -20,6 +21,8 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
   try {
     rows = slugs.length ? await searchVehicles({ slugs }) : [];
   } catch (err) {
+    // Let Next's own control-flow errors (dynamic rendering, notFound) through.
+    unstable_rethrow(err);
     console.error("[compare]", err);
     failed = true;
   }

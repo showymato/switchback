@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { HeaderClient, type AccountLink } from "./HeaderClient";
 import { MobileTabBar } from "./MobileTabBar";
@@ -16,6 +17,8 @@ export async function SiteHeader() {
   try {
     role = (await getCurrentUser())?.role;
   } catch (err) {
+    // Let Next's own control-flow errors (dynamic rendering, notFound) through.
+    unstable_rethrow(err);
     console.error("[header] session lookup failed", err);
   }
   const account = accountFor(role);
