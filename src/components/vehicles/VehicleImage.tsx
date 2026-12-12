@@ -7,14 +7,27 @@ export function VehicleImage({
   fileKey,
   category,
   className,
+  priority = false,
+  caption = true,
 }: {
   fileKey?: string | null;
   category: VehicleCategory;
   className?: string;
+  priority?: boolean;
+  caption?: boolean;
 }) {
   if (fileKey) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={fileKey} alt="" className={className} />;
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- partner uploads live on arbitrary storage hosts
+      <img
+        src={fileKey}
+        alt=""
+        className={className}
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
+        fetchPriority={priority ? "high" : undefined}
+      />
+    );
   }
-  return <VehiclePlaceholder category={category} className={className} />;
+  return <VehiclePlaceholder category={category} className={className} caption={caption} />;
 }

@@ -57,6 +57,9 @@ async function main() {
       commissionBps: 1500,
       locationName: "Ridgeline Counter — Old Manali",
       area: "Old Manali",
+      // Approximate demo pin near the Old Manali bridge.
+      latitude: "32.2554",
+      longitude: "77.1834",
     },
     {
       ownerEmail: "highpass@switchback.test",
@@ -65,6 +68,9 @@ async function main() {
       commissionBps: 1500,
       locationName: "High Pass Counter — Mall Road",
       area: "Mall Road",
+      // Approximate demo pin on Mall Road, Manali.
+      latitude: "32.2433",
+      longitude: "77.1891",
     },
   ];
 
@@ -133,7 +139,16 @@ async function main() {
           area: seed.area,
           openingTime: "07:30",
           closingTime: "20:30",
+          latitude: seed.latitude,
+          longitude: seed.longitude,
         })
+        .returning();
+    } else if (!location.latitude || !location.longitude) {
+      // Backfill map pins for demo counters seeded before coordinates existed.
+      [location] = await db
+        .update(schema.pickupLocations)
+        .set({ latitude: seed.latitude, longitude: seed.longitude })
+        .where(eq(schema.pickupLocations.id, location.id))
         .returning();
     }
 

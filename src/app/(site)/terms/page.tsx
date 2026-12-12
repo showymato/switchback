@@ -13,11 +13,11 @@ export default function TermsPage() {
       </div>
 
       <section>
-        <h2>What Switchback is</h2>
+        <h2>What GOibex is</h2>
         <p>
-          Switchback operates a booking marketplace connecting customers with independent vehicle rental
+          GOibex operates a booking marketplace connecting customers with independent vehicle rental
           partners in Manali, Himachal Pradesh. The rental contract for each vehicle is between the customer and
-          the rental partner; Switchback facilitates discovery, booking, payment collection, and dispute support.
+          the rental partner; GOibex facilitates discovery, booking, payment collection, and dispute support.
         </p>
       </section>
       <section>
@@ -39,7 +39,7 @@ export default function TermsPage() {
       <section>
         <h2>Liability</h2>
         <p>
-          [Open — requires legal review.] Liability allocation between customer, partner, and Switchback for
+          [Open — requires legal review.] Liability allocation between customer, partner, and GOibex for
           accidents, traffic violations, and vehicle damage during the rental period needs confirmation against
           the Motor Vehicles Act, applicable state rules, and insurance terms before this section can be
           finalised.

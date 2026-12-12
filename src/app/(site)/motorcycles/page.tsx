@@ -11,7 +11,7 @@ export default function MotorcyclesPage({ searchParams }: { searchParams: Promis
     <VehicleResultsPage
       searchParams={searchParams}
       forcedCategory="motorcycle"
-      title="Motorcycle rentals in Manali"
+      title="Motorcycles in Manali"
       formAction="/motorcycles"
     />
   );

@@ -8,6 +8,6 @@ export const metadata: Metadata = {
 
 export default function ScootersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
-    <VehicleResultsPage searchParams={searchParams} forcedCategory="scooter" title="Scooter rentals in Manali" formAction="/scooters" />
+    <VehicleResultsPage searchParams={searchParams} forcedCategory="scooter" title="Scooters in Manali" formAction="/scooters" />
   );
 }

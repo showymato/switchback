@@ -51,7 +51,7 @@ export default async function PartnerBookingDetailPage({ params }: { params: Pro
 
         {snapshot && (
           <div>
-            <StatCard label="Your payout" value={formatPaise(snapshot.partnerPayoutPaise)} hint="After Switchback commission" tone="navy" delay={0.06} />
+            <StatCard label="Your payout" value={formatPaise(snapshot.partnerPayoutPaise)} hint="After GOibex commission" tone="navy" delay={0.06} />
           </div>
         )}
       </div>

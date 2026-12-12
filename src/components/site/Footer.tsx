@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MountainMark } from "@/components/decorative/MountainMark";
+import { Logo } from "@/components/brand/Logo";
 
 const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   {
@@ -7,12 +7,13 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
     links: [
       { href: "/motorcycles", label: "Motorcycles" },
       { href: "/scooters", label: "Scooters" },
-      { href: "/cars", label: "Self-drive cars" },
-      { href: "/suvs", label: "Self-drive SUVs" },
+      { href: "/cars", label: "Cars" },
+      { href: "/suvs", label: "SUVs & 4×4" },
+      { href: "/radar", label: "GOibex Radar" },
     ],
   },
   {
-    title: "Company",
+    title: "GOibex",
     links: [
       { href: "/about", label: "About" },
       { href: "/how-it-works", label: "How it works" },
@@ -38,45 +39,58 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   },
 ];
 
-// Computed once at module load (build/boot), not per-render, so Next's Cache
-// Components prerenderer doesn't treat it as an unstable per-request value.
+// Computed once at module load (build/boot), not per-render.
 const COPYRIGHT_YEAR = new Date().getFullYear();
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border bg-secondary/40">
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <div className="grid grid-cols-2 gap-8 md:grid-cols-5">
-          <div className="col-span-2 md:col-span-1">
-            <div className="flex items-center gap-2 font-heading text-lg text-foreground">
-              <MountainMark className="h-6 w-8 text-primary" />
-              Switchback
-            </div>
-            <p className="mt-3 text-sm text-muted-foreground">
-              Verified motorcycle, scooter, car and SUV rentals in Manali, Himachal Pradesh.
+    <footer className="relative isolate overflow-hidden bg-alpine-deep text-ivory">
+      <div aria-hidden className="contours pointer-events-none absolute inset-0 -z-10 text-ivory opacity-[0.07]" />
+      <div className="mx-auto max-w-[1400px] px-4 pb-28 pt-16 sm:px-6 lg:px-10 lg:pb-12 lg:pt-24">
+        <div className="grid gap-12 lg:grid-cols-[1.2fr_2fr]">
+          <div>
+            <p className="font-display text-[clamp(2.6rem,6vw,5.5rem)] text-ivory">
+              Take the
+              <br />
+              long way.
+            </p>
+            <p className="mt-6 max-w-sm text-[15px] leading-relaxed text-ivory/70">
+              Motorcycles, scooters, cars and 4×4s from verified rental partners in Manali, Himachal Pradesh.
+            </p>
+            <Link
+              href="/vehicles"
+              className="mt-8 inline-flex h-12 items-center gap-2 rounded-[6px] bg-expedition px-6 text-[15px] font-semibold text-asphalt transition-colors hover:bg-[#f07a4a]"
+            >
+              Find my ride <span aria-hidden>→</span>
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
+            {COLUMNS.map((col) => (
+              <div key={col.title}>
+                <h2 className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-ivory/50">{col.title}</h2>
+                <ul className="mt-4 space-y-2.5">
+                  {col.links.map((link) => (
+                    <li key={link.href}>
+                      <Link href={link.href} className="link-underline text-[15px] text-ivory/85 hover:text-ivory">
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-16 flex flex-col gap-6 border-t border-ivory/15 pt-8 lg:flex-row lg:items-end lg:justify-between">
+          <Logo tone="light" className="text-[30px]" />
+          <div className="space-y-1 font-mono text-[10.5px] uppercase tracking-[0.12em] text-ivory/50 lg:text-right">
+            <p>Manali · Himachal Pradesh · 32°14′N 77°11′E · 2,050 m</p>
+            <p>
+              &copy; {COPYRIGHT_YEAR} GOibex. A booking marketplace — vehicles are owned and operated by independent,
+              verified rental partners.
             </p>
           </div>
-          {COLUMNS.map((col) => (
-            <div key={col.title}>
-              <div className="text-sm font-medium text-foreground">{col.title}</div>
-              <ul className="mt-3 space-y-2">
-                {col.links.map((link) => (
-                  <li key={link.href}>
-                    <Link href={link.href} className="text-sm text-muted-foreground hover:text-foreground">
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-        <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>&copy; {COPYRIGHT_YEAR} Switchback. Operated in Manali, Himachal Pradesh.</p>
-          <p>
-            Switchback is a booking marketplace. Vehicles are owned and operated by independent, verified rental
-            partners.
-          </p>
         </div>
       </div>
     </footer>

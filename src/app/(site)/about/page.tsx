@@ -5,11 +5,11 @@ export const metadata: Metadata = { title: "About" };
 
 export default function AboutPage() {
   return (
-    <StaticPage title="About Switchback">
+    <StaticPage title="About GOibex">
       <p>
-        Switchback is a booking marketplace for vehicle rentals in Manali, Himachal Pradesh — motorcycles,
+        GOibex is a booking marketplace for vehicle rentals in Manali, Himachal Pradesh — motorcycles,
         scooters, self-drive cars, and self-drive SUVs. We don&apos;t own or operate any vehicles ourselves; every
-        listing belongs to an independent, verified rental partner. Switchback provides the booking, payment,
+        listing belongs to an independent, verified rental partner. GOibex provides the booking, payment,
         availability, and dispute-handling layer that connects travellers with those partners.
       </p>
       <p>

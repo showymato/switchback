@@ -161,6 +161,20 @@ const locationSchema = z.object({
   area: z.string().trim().min(2),
   openingTime: z.string().trim().min(1),
   closingTime: z.string().trim().min(1),
+  // Optional map pin. Stored as text (existing column type); validated as a real
+  // coordinate in/around Himachal Pradesh so a typo can't drop a pin in the ocean.
+  latitude: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v : undefined))
+    .refine((v) => v === undefined || (Number(v) >= 30 && Number(v) <= 34), "Latitude must be within Himachal Pradesh (30–34°N)."),
+  longitude: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v : undefined))
+    .refine((v) => v === undefined || (Number(v) >= 75 && Number(v) <= 80), "Longitude must be within Himachal Pradesh (75–80°E)."),
 });
 
 export async function createPickupLocationAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
@@ -169,7 +183,10 @@ export async function createPickupLocationAction(_prev: ActionResult | null, for
   if (!partner) return { ok: false, error: "No partner profile found." };
 
   const parsed = locationSchema.safeParse(Object.fromEntries(formData.entries()));
-  if (!parsed.success) return { ok: false, error: "Please fill in all location fields." };
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Please fill in all location fields." };
+  if (Boolean(parsed.data.latitude) !== Boolean(parsed.data.longitude)) {
+    return { ok: false, error: "Enter both latitude and longitude, or leave both empty." };
+  }
 
   await db.insert(pickupLocations).values({ partnerId: partner.id, ...parsed.data });
   revalidatePath("/partner/vehicles/new");

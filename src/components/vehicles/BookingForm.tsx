@@ -13,10 +13,14 @@ export function BookingForm({
   vehicleSlug,
   minRentalHours,
   deliveryAvailable,
+  defaultStartsAt,
+  defaultEndsAt,
 }: {
   vehicleSlug: string;
   minRentalHours: number;
   deliveryAvailable: boolean;
+  defaultStartsAt?: string;
+  defaultEndsAt?: string;
 }) {
   const [state, formAction, pending] = useActionState(startCheckoutAction, initialState);
 
@@ -28,12 +32,12 @@ export function BookingForm({
 
       <div className="space-y-1.5">
         <Label htmlFor="startsAt">Pickup</Label>
-        <input id="startsAt" name="startsAt" type="datetime-local" required className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
+        <input id="startsAt" name="startsAt" type="datetime-local" required defaultValue={defaultStartsAt} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
         {state && !state.ok && state.fieldErrors?.startsAt && <p className="text-xs text-destructive">{state.fieldErrors.startsAt}</p>}
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="endsAt">Return</Label>
-        <input id="endsAt" name="endsAt" type="datetime-local" required className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
+        <input id="endsAt" name="endsAt" type="datetime-local" required defaultValue={defaultEndsAt} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
         <p className="text-xs text-muted-foreground">Minimum rental: {minRentalHours} hours.</p>
       </div>
 

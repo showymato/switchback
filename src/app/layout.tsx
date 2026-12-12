@@ -11,25 +11,25 @@ const archivo = Archivo({ variable: "--sb-archivo", subsets: ["latin"], axes: ["
 const plexMono = IBM_Plex_Mono({ variable: "--sb-plex", subsets: ["latin"], weight: ["400", "500"] });
 
 const SITE_DESCRIPTION =
-  "Switchback connects travellers with verified motorcycle, scooter, car and SUV rental partners in Manali — transparent pricing, real availability, documented pickup and return.";
+  "GOibex connects travellers with verified motorcycle, scooter, car and SUV rental partners in Manali — transparent pricing, real availability, documented pickup and return.";
 
 export const metadata: Metadata = {
   metadataBase: process.env.NEXT_PUBLIC_APP_URL ? new URL(process.env.NEXT_PUBLIC_APP_URL) : undefined,
   title: {
-    default: "Switchback — Verified vehicle rentals in Manali",
-    template: "%s | Switchback",
+    default: "GOibex — Verified vehicle rentals in Manali",
+    template: "%s | GOibex",
   },
   description: SITE_DESCRIPTION,
   openGraph: {
     type: "website",
-    siteName: "Switchback",
-    title: "Switchback — Verified vehicle rentals in Manali",
+    siteName: "GOibex",
+    title: "GOibex — Verified vehicle rentals in Manali",
     description: SITE_DESCRIPTION,
     locale: "en_IN",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Switchback — Verified vehicle rentals in Manali",
+    title: "GOibex — Verified vehicle rentals in Manali",
     description: SITE_DESCRIPTION,
   },
 };

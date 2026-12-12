@@ -17,7 +17,7 @@ export default async function AccountBookingsPage() {
       <PageHeader
         eyebrow={`${bookings.length} booking${bookings.length === 1 ? "" : "s"}`}
         title="My bookings"
-        description="Every rental you've booked through Switchback, newest first. Open one for pickup details, payments and refunds."
+        description="Every rental you've booked through GOibex, newest first. Open one for pickup details, payments and refunds."
         actions={
           <Button render={<Link href="/vehicles" />} nativeButton={false} variant="accent">
             New booking

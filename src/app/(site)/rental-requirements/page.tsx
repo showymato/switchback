@@ -35,7 +35,7 @@ export default function RentalRequirementsPage() {
         <p>
           Some high-altitude routes (e.g. Rohtang Pass, Atal Tunnel approach) are seasonally restricted, require
           permits, or are closed to certain vehicle types depending on conditions and local regulations at the
-          time of travel. Switchback does not guarantee that any specific route is open or permitted on your
+          time of travel. GOibex does not guarantee that any specific route is open or permitted on your
           travel dates — confirm current restrictions with your partner and local authorities before relying on a
           route for your itinerary.
         </p>

@@ -18,7 +18,8 @@ export function LoginForm() {
   useEffect(() => {
     if (state?.ok) {
       const next = searchParams.get("next");
-      router.push(next && next.startsWith("/") ? next : "/account");
+      // Same-site paths only: "//host" and "/\\host" are protocol-relative and would leave the site.
+      router.push(next && /^\/(?![\/\\])/.test(next) ? next : "/account");
       router.refresh();
     }
   }, [state, router, searchParams]);

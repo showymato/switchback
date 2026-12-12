@@ -16,7 +16,7 @@ export default function ContactPage() {
       <p>
         For partner applications, see{" "}
         <Link href="/partner">list your fleet</Link>. For general enquiries, email{" "}
-        <a href="mailto:hello@switchback.example">hello@switchback.example</a> (placeholder address for this
+        <a href="mailto:hello@goibex.example">hello@goibex.example</a> (placeholder address for this
         build — replace with a monitored inbox before launch).
       </p>
     </StaticPage>

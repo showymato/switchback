@@ -41,6 +41,18 @@ export function NewPickupLocationForm() {
         <Label htmlFor="loc-close">Closes</Label>
         <Input id="loc-close" name="closingTime" type="time" defaultValue="20:00" required />
       </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="loc-lat">Latitude (optional)</Label>
+        <Input id="loc-lat" name="latitude" inputMode="decimal" placeholder="32.2437" />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="loc-lng">Longitude (optional)</Label>
+        <Input id="loc-lng" name="longitude" inputMode="decimal" placeholder="77.1889" />
+      </div>
+      <p className="text-xs text-muted-foreground sm:col-span-2">
+        Coordinates put your counter on the GOibex Radar map. In Google Maps, long-press your counter and copy the
+        two numbers. Without them, your vehicles still appear in the list but not on the map.
+      </p>
       {state && !state.ok && <p className="text-sm text-destructive sm:col-span-2">{state.error}</p>}
       <div className="sm:col-span-2">
         <Button type="submit" size="sm" disabled={pending}>

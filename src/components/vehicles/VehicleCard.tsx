@@ -1,9 +1,11 @@
 import { ViewTransition } from "react";
 import Link from "next/link";
-import { BadgeCheck, Fuel, Gauge, Users } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { BadgeCheck, MapPin } from "lucide-react";
 import { VehicleImage } from "./VehicleImage";
 import { formatPaise, titleCase } from "@/lib/format";
+import { formatKm } from "@/lib/geo";
+import { formatDuration, type SearchState } from "@/lib/search";
+import { cn } from "@/lib/utils";
 import type { PartnerStatus, Vehicle, VehicleCategory } from "@/db/schema";
 
 export interface VehicleCardData {
@@ -12,97 +14,153 @@ export interface VehicleCardData {
   partnerStatus: PartnerStatus;
   pickupArea: string | null;
   images: { fileKey: string }[];
+  distanceKm?: number | null;
+  fourByFour?: boolean;
+  availabilityChecked?: boolean;
+  quote?: { subtotalPaise: number; hours: number; rateBasis: "hourly" | "daily" } | null;
+  quoteError?: string | null;
 }
 
-export function VehicleCard({ data }: { data: VehicleCardData }) {
-  const { vehicle, partnerName, pickupArea, images } = data;
+export function vehicleHref(slug: string, search?: Pick<SearchState, "startsAt" | "endsAt">) {
+  const p = new URLSearchParams();
+  if (search?.startsAt && search?.endsAt) {
+    p.set("startsAt", search.startsAt);
+    p.set("endsAt", search.endsAt);
+  }
+  const qs = p.toString();
+  return `/vehicles/${slug}${qs ? `?${qs}` : ""}`;
+}
+
+const CATEGORY_TAG: Record<VehicleCategory, string> = {
+  motorcycle: "Motorcycle",
+  scooter: "Scooter",
+  car: "Car",
+  suv: "SUV",
+};
+
+export function VehicleCard({
+  data,
+  search,
+  active = false,
+  priority = false,
+  onPointerEnter,
+  onPointerLeave,
+  onFocus,
+}: {
+  data: VehicleCardData;
+  search?: SearchState;
+  active?: boolean;
+  priority?: boolean;
+  onPointerEnter?: () => void;
+  onPointerLeave?: () => void;
+  onFocus?: () => void;
+}) {
+  const { vehicle, partnerName, partnerStatus, pickupArea, images, quote, quoteError } = data;
+  const verified = partnerStatus === "approved";
+  const specs = [
+    vehicle.transmission && titleCase(vehicle.transmission),
+    vehicle.seatingCapacity && `${vehicle.seatingCapacity} seats`,
+    vehicle.fuelType && titleCase(vehicle.fuelType),
+    vehicle.engineCc && `${vehicle.engineCc} cc`,
+  ].filter(Boolean) as string[];
 
   return (
-    <Link
-      href={`/vehicles/${vehicle.slug}`}
-      className="group block transition-transform duration-300 ease-out hover:-translate-y-1"
+    <article
+      className={cn("group relative", active && "z-10")}
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
+      onFocus={onFocus}
     >
-      {/* Shared-element morph: this image and the matching one on the detail page
-          (src/app/(site)/vehicles/[slug]/page.tsx) share a ViewTransition name, so the
-          browser animates the card photo directly into the detail hero on navigation —
-          native React/Next, no animation library. Falls back to a normal navigation in
-          browsers without View Transitions support (Safari/Firefox on older versions). */}
       <ViewTransition name={`vehicle-photo-${vehicle.id}`}>
-        <div className="relative aspect-[4/3] overflow-hidden rounded-sm bg-muted shadow-sm transition-shadow duration-300 group-hover:shadow-xl">
+        <div
+          className={cn(
+            "relative aspect-[4/3] overflow-hidden rounded-[8px] bg-ivory-deep ring-1 transition-[box-shadow,ring-color] duration-300",
+            active ? "ring-2 ring-expedition" : "ring-asphalt/[0.06]"
+          )}
+        >
           <VehicleImage
             fileKey={images[0]?.fileKey}
             category={vehicle.category as VehicleCategory}
-            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+            priority={priority}
+            className="h-full w-full object-cover transition-transform duration-[900ms] ease-[var(--ease-out)] group-hover:scale-[1.04]"
           />
-          <Badge className="absolute left-3 top-3 border-none bg-background/90 text-foreground backdrop-blur-sm" variant="secondary">
-            {titleCase(vehicle.category)}
-          </Badge>
-
-          {/* The "switchback" mark: a hairpin-turn chevron that draws itself in on hover —
-              a quiet, recurring reference to the brand's namesake rather than a generic arrow. */}
-          <svg
-            viewBox="0 0 28 28"
-            className="absolute bottom-3 right-3 h-7 w-7 text-background opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-            aria-hidden
-          >
-            <circle cx="14" cy="14" r="13" className="fill-foreground/80" />
-            <path
-              d="M9 18 L9 13 L15 13 L15 9 L19 9"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              pathLength={1}
-              strokeDasharray="1"
-              className="origin-center [stroke-dashoffset:1] transition-[stroke-dashoffset] duration-500 ease-out group-hover:[stroke-dashoffset:0]"
-            />
-            <path d="M19 6.5 L19 9 L16.5 9" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <div className="absolute left-3 top-3 flex gap-1.5">
+            <span className="rounded-[4px] bg-ivory/95 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-asphalt">
+              {CATEGORY_TAG[vehicle.category as VehicleCategory]}
+            </span>
+            {data.fourByFour && (
+              <span className="rounded-[4px] bg-alpine px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-ivory">
+                4×4
+              </span>
+            )}
+          </div>
+          {data.availabilityChecked && !quoteError && (
+            <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-[4px] bg-asphalt/80 px-2 py-1 text-[11.5px] font-medium text-ivory backdrop-blur-sm">
+              <span className="size-1.5 rounded-full bg-[#7fd18b]" aria-hidden /> Available for your dates
+            </span>
+          )}
         </div>
       </ViewTransition>
 
-      <div className="space-y-2.5 pt-4">
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="font-heading text-lg leading-tight text-foreground">
-            {vehicle.make} {vehicle.model}
-            {vehicle.year && <span className="ml-1.5 text-sm font-sans text-muted-foreground">{vehicle.year}</span>}
+      <div className="pt-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="min-w-0 font-heading text-[18px] leading-tight text-asphalt">
+            <Link
+              href={vehicleHref(vehicle.slug, search)}
+              className="outline-none after:absolute after:inset-0 after:rounded-[8px] focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-expedition"
+            >
+              {vehicle.make} {vehicle.model}
+            </Link>
           </h3>
-          <div className="shrink-0 text-right">
-            <div className="font-heading text-lg text-foreground transition-colors duration-300 group-hover:text-accent">
-              {formatPaise(vehicle.dailyRatePaise)}
-            </div>
-            <div className="text-[11px] text-muted-foreground">per day</div>
+          {vehicle.year && <span className="shrink-0 font-mono text-[11.5px] text-olive-ink tabular">{vehicle.year}</span>}
+        </div>
+
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13.5px] text-olive-ink">
+          <span className="inline-flex items-center gap-1">
+            {verified && <BadgeCheck className="size-3.5 text-alpine" aria-label="Verified partner" />}
+            {partnerName}
+          </span>
+          {pickupArea && (
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="size-3 text-olive" aria-hidden />
+              {pickupArea}
+            </span>
+          )}
+          {data.distanceKm != null && (
+            <span className="font-mono text-[11.5px] tabular" title="Straight-line distance from you">
+              ~{formatKm(data.distanceKm)}
+            </span>
+          )}
+        </p>
+
+        {specs.length > 0 && (
+          <p className="mt-2.5 font-mono text-[11px] uppercase tracking-[0.06em] text-asphalt/70">
+            {specs.join("  ·  ")}
+          </p>
+        )}
+
+        <div className="mt-3.5 flex items-end justify-between gap-3 border-t border-asphalt/10 pt-3">
+          <div>
+            <p className="text-asphalt">
+              <span className="font-heading text-[20px] tabular">{formatPaise(vehicle.dailyRatePaise)}</span>
+              <span className="ml-1 text-[13px] text-olive-ink">/ day</span>
+            </p>
+            {quote ? (
+              <p className="mt-0.5 text-[12.5px] text-asphalt/80">
+                <span className="font-semibold tabular">{formatPaise(quote.subtotalPaise)}</span> rental ·{" "}
+                {formatDuration(quote.hours)}
+              </p>
+            ) : quoteError ? (
+              <p className="mt-0.5 text-[12.5px] text-expedition-ink">{quoteError.replace("This vehicle requires a", "Needs a")}</p>
+            ) : null}
           </div>
+          <p className="text-right text-[11.5px] leading-snug text-olive-ink">
+            Refundable deposit
+            <br />
+            <span className="tabular text-asphalt/75">{formatPaise(vehicle.securityDepositPaise)}</span>
+          </p>
         </div>
-        <p className="flex items-center gap-1 text-sm text-muted-foreground">
-          <BadgeCheck className="h-3.5 w-3.5 text-primary" />
-          {partnerName}
-          {pickupArea ? ` · ${pickupArea}` : ""}
-        </p>
-
-        <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-          {vehicle.transmission && (
-            <span className="flex items-center gap-1">
-              <Gauge className="h-3.5 w-3.5" /> {titleCase(vehicle.transmission)}
-            </span>
-          )}
-          {vehicle.seatingCapacity && (
-            <span className="flex items-center gap-1">
-              <Users className="h-3.5 w-3.5" /> {vehicle.seatingCapacity} seats
-            </span>
-          )}
-          {vehicle.fuelType && (
-            <span className="flex items-center gap-1">
-              <Fuel className="h-3.5 w-3.5" /> {titleCase(vehicle.fuelType)}
-            </span>
-          )}
-        </div>
-
-        <p className="border-t border-border pt-2.5 text-xs text-muted-foreground">
-          Refundable deposit {formatPaise(vehicle.securityDepositPaise)}
-        </p>
       </div>
-    </Link>
+    </article>
   );
 }

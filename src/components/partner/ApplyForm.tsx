@@ -69,7 +69,7 @@ export function ApplyForm() {
       </div>
 
       <p className="text-xs text-muted-foreground">
-        By applying you agree to Switchback&apos;s partner terms and commission structure, shown in full before your
+        By applying you agree to GOibex&apos;s partner terms and commission structure, shown in full before your
         first vehicle is published. An admin reviews every application before approval.
       </p>
 

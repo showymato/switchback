@@ -1,4 +1,8 @@
-# Switchback
+# GOibex
+
+> Formerly "GOibex". The product was rebranded to GOibex; internal identifiers (package
+> name, session cookie name, demo `@switchback.test` accounts) are unchanged so existing
+> sessions and seed logins keep working.
 
 A booking marketplace for verified vehicle rentals (motorcycles, scooters, self-drive cars,
 self-drive SUVs) in Manali, Himachal Pradesh. Built with Next.js 16 (App Router), Drizzle ORM,
@@ -16,6 +20,15 @@ and [`docs/compliance-register.md`](docs/compliance-register.md) for legal/regul
 - **UI**: Tailwind CSS v4 + shadcn/ui (Base UI primitives, not Radix — components use the `render` prop, not `asChild`)
 - **Payments**: Razorpay, behind a provider interface with an isolated sandbox adapter (see "Payments" below)
 - **Auth**: Custom session-cookie auth (bcrypt password hashing, SHA-256-hashed session tokens in the `sessions` table) — no third-party auth provider
+
+## Maps (GOibex Radar)
+
+`/radar` and the homepage preview use [MapLibre GL](https://maplibre.org/) with
+[OpenFreeMap](https://openfreemap.org/) vector tiles, restyled in code, plus relief shading from the
+public Mapzen/AWS Terrain Tiles. **No API key is needed.** Attribution is shown on the map.
+A partner's pickup location appears on the map only if it has latitude/longitude (optional fields on
+the partner "add pickup location" form; `npm run db:seed` backfills the two demo counters). Distances
+are straight-line and labelled as such — there is no routing provider.
 
 ## Requirements
 

@@ -9,6 +9,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { VehicleImage } from "@/components/vehicles/VehicleImage";
 import { BookingForm } from "@/components/vehicles/BookingForm";
 import { getVehicleBySlug } from "@/server/queries/vehicles";
+import { parseSearch, searchHref } from "@/lib/search";
 import { Reveal } from "@/components/motion/Reveal";
 import { getCurrentUser } from "@/lib/auth";
 import { formatPaise, titleCase } from "@/lib/format";
@@ -27,8 +28,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function VehicleDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function VehicleDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { slug } = await params;
+  // Dates chosen in search travel with the visitor: prefilled here, and kept on the
+  // way back to results.
+  const search = parseSearch(await searchParams);
   const result = await getVehicleBySlug(slug);
   if (!result) notFound();
 
@@ -70,7 +80,7 @@ export default async function VehicleDetailPage({ params }: { params: Promise<{ 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.4fr_1fr]">
         <div>
           <Link
-            href="/vehicles"
+            href={searchHref("/vehicles", { startsAt: search.startsAt, endsAt: search.endsAt })}
             className="link-underline mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
           >
             ← Back to results
@@ -261,7 +271,7 @@ export default async function VehicleDetailPage({ params }: { params: Promise<{ 
               <div className="mt-4 space-y-2">
                 <p className="text-sm text-muted-foreground">Log in or create an account to book this vehicle.</p>
                 <Link
-                  href={`/login?next=/vehicles/${vehicle.slug}`}
+                  href={`/login?next=${encodeURIComponent(searchHref(`/vehicles/${vehicle.slug}`, { startsAt: search.startsAt, endsAt: search.endsAt }))}`}
                   className="block w-full rounded-md bg-primary py-2 text-center text-sm font-medium text-primary-foreground hover:bg-primary/90"
                 >
                   Log in to book
@@ -273,7 +283,13 @@ export default async function VehicleDetailPage({ params }: { params: Promise<{ 
               </p>
             ) : (
               <div className="mt-4">
-                <BookingForm vehicleSlug={vehicle.slug} minRentalHours={vehicle.minRentalHours} deliveryAvailable={vehicle.deliveryChargePaise > 0} />
+                <BookingForm
+                  vehicleSlug={vehicle.slug}
+                  minRentalHours={vehicle.minRentalHours}
+                  deliveryAvailable={vehicle.deliveryChargePaise > 0}
+                  defaultStartsAt={search.startsAt}
+                  defaultEndsAt={search.endsAt}
+                />
               </div>
             )}
           </div>

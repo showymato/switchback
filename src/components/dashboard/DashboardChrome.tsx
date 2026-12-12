@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, LogOut, X } from "lucide-react";
-import { MountainMark } from "@/components/decorative/MountainMark";
+import { Logo } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
 import { DashboardNavLink, isNavActive, type NavIconName } from "./DashboardNavLink";
 
@@ -18,11 +18,10 @@ export interface DashboardNavItem {
 function Brand({ portal }: { portal: string }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <Link href="/" className="flex items-center gap-2 text-navy">
-        <MountainMark className="h-[19px] w-[25px]" />
-        <span className="font-heading text-[13px] uppercase tracking-[0.14em]">Switchback</span>
+      <Link href="/" className="flex items-center text-[18px]" aria-label="GOibex home">
+        <Logo />
       </Link>
-      <span className="technical-label rounded-[2px] bg-orange px-1.5 py-1 text-white">{portal}</span>
+      <span className="technical-label rounded-[2px] bg-orange px-1.5 py-1 text-asphalt">{portal}</span>
     </div>
   );
 }
@@ -37,7 +36,7 @@ function UserCard({ name, roleLabel, logOut }: { name: string; roleLabel: string
     .toUpperCase();
   return (
     <div className="flex items-center gap-3 rounded-[4px] bg-dust p-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-orange font-mono text-[11px] text-white">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-orange font-mono text-[11px] text-asphalt">
         {initials}
       </span>
       <div className="min-w-0 flex-1">
@@ -122,10 +121,10 @@ export function DashboardChrome({
           <div className="mt-auto space-y-3">
             <Link
               href="/vehicles"
-              className="grain group flex items-center justify-between rounded-[4px] bg-orange px-4 py-3 text-sm text-white transition-colors hover:bg-[#e74f32]"
+              className="grain group flex items-center justify-between rounded-[4px] bg-orange px-4 py-3 text-sm text-asphalt transition-colors hover:bg-[#f07a4a]"
             >
               <span>
-                <span className="technical-label block text-white/70">Switchback</span>
+                <span className="technical-label block text-asphalt/70">GOibex</span>
                 Browse vehicles
               </span>
               <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
@@ -144,8 +143,8 @@ export function DashboardChrome({
           )}
         >
           <div className="flex min-w-0 items-center gap-3">
-            <Link href="/" className="text-navy lg:hidden" aria-label="Switchback home">
-              <MountainMark className="h-[19px] w-[25px]" />
+            <Link href="/" className="text-[16px] lg:hidden" aria-label="GOibex home">
+              <Logo markOnly />
             </Link>
             <div className="technical-label flex min-w-0 items-center gap-2 text-muted-foreground">
               <span className="hidden sm:inline">{portal}</span>

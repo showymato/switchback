@@ -75,3 +75,30 @@ network.
   `crypto.randomBytes` or similar non-deterministic APIs during SSR for id generation, which Next's
   stricter prerenderer treats as a hard build error under Cache Components. Turning it back on is
   possible but would need auditing (or patching) every third-party component that does this first.
+
+
+## GOibex redesign — phase 1 (December 2026)
+
+Shipped: brand system, navigation and mega menu, booking-first hero wired to real search, rebuilt
+results page (filters, chips, sort, skeletons, empty states), GOibex Radar map, new vehicle cards.
+Not yet done, by design (later phases): vehicle detail page and checkout redesign, digital rental
+pass, Field Guide, favourites / compare / recently viewed, dashboard redesign.
+
+Known gaps in what shipped:
+
+- **Vehicle photos are illustrated placeholders.** No partner has uploaded photos (and there is no
+  upload UI — see item 1 above). Cards say "Photo from partner pending" rather than using stock
+  images of vehicles that aren't the listing.
+- **Distances are straight-line**, never road distance or drive time. "Directions to pickup" hands off
+  to the visitor's own maps app.
+- **Map tiles depend on two free public services** (OpenFreeMap, AWS Terrain Tiles). If either is
+  down, Radar shows an explicit "map couldn't load" state and the list keeps working. No SLA.
+- **"Search this area" filters client-side** over the (max 60) results already loaded for the search,
+  not with a server-side bounding-box query. Fine at current inventory; revisit beyond ~60 vehicles.
+- **Pickup-area counts in the filter sidebar are totals for all listed vehicles**, not scoped to the
+  other active filters.
+- **Contour lines on the map** are not drawn yet (relief is hillshade only); the contour texture used
+  across the site is decorative and synthetic, not real terrain.
+- **Unit tests for the new search model** (`tests/search-model.test.ts`) were not run with Vitest in
+  the build environment (Node 20.16, below the suite's Node 22.12 floor); the same assertions were
+  run directly with `tsx` and passed.
