@@ -8,6 +8,7 @@ import { formatDateTimeIst, formatPaise, titleCase } from "@/lib/format";
 import { formatDuration } from "@/lib/search";
 import { formatAddress } from "@/lib/geo";
 import { CheckoutPanel } from "@/components/checkout/CheckoutPanel";
+import { ScrollToTop } from "@/components/checkout/ScrollToTop";
 import { VehicleImage } from "@/components/vehicles/VehicleImage";
 import { vehicleImages, type VehicleCategory } from "@/db/schema";
 import { db } from "@/db";
@@ -38,6 +39,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ booki
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 pb-24 pt-8 sm:px-6 lg:px-10">
+      <ScrollToTop />
       {/* progress */}
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-3" aria-label="Checkout progress">
         {STEPS.map((label, i) => (
