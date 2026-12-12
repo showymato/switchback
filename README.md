@@ -5,7 +5,7 @@
 > sessions and seed logins keep working.
 
 A booking marketplace for verified vehicle rentals (motorcycles, scooters, self-drive cars,
-self-drive SUVs) in Manali, Himachal Pradesh. Built with Next.js 16 (App Router), Drizzle ORM,
+self-drive SUVs) across Himachal Pradesh. Built with Next.js 16 (App Router), Drizzle ORM,
 and a Neon Postgres database.
 
 This is an MVP implementation of the full specification in the project brief. See

@@ -7,12 +7,14 @@ import { formatPaise, titleCase } from "@/lib/format";
 import { formatKm } from "@/lib/geo";
 import { formatDuration, type SearchState } from "@/lib/search";
 import { cn } from "@/lib/utils";
+import { placeLabel } from "@/lib/himachal";
 import type { PartnerStatus, Vehicle, VehicleCategory } from "@/db/schema";
 
 export interface VehicleCardData {
   vehicle: Vehicle;
   partnerName: string;
   partnerStatus: PartnerStatus;
+  pickupTown: string | null;
   pickupArea: string | null;
   images: { fileKey: string }[];
   distanceKm?: number | null;
@@ -56,7 +58,7 @@ export function VehicleCard({
   onPointerLeave?: () => void;
   onFocus?: () => void;
 }) {
-  const { vehicle, partnerName, partnerStatus, pickupArea, images, quote, quoteError } = data;
+  const { vehicle, partnerName, partnerStatus, pickupTown, pickupArea, images, quote, quoteError } = data;
   const verified = partnerStatus === "approved";
   const specs = [
     vehicle.transmission && titleCase(vehicle.transmission),
@@ -125,7 +127,7 @@ export function VehicleCard({
           {pickupArea && (
             <span className="inline-flex items-center gap-1">
               <MapPin className="size-3 text-olive" aria-hidden />
-              {pickupArea}
+              {placeLabel(pickupArea, pickupTown)}
             </span>
           )}
           {data.distanceKm != null && (

@@ -19,6 +19,7 @@ import { transitionBooking } from "@/server/services/bookingStateMachine";
 import { getPartnerBookingDetail, getPartnerForOwner } from "@/server/queries/partners";
 import { isPostgresUniqueViolation } from "@/server/services/availability";
 import { parseIst } from "@/lib/search";
+import { TOWN_NAMES } from "@/lib/himachal";
 import type { ActionResult } from "./auth";
 
 /** Blank inputs submit as ""; drop them so optional numbers stay empty (not 0) and optional selects validate. */
@@ -33,6 +34,7 @@ const applySchema = z.object({
   password: z.string().min(8),
   businessName: z.string().trim().min(2),
   contactPhone: z.string().trim().min(8),
+  city: z.enum(TOWN_NAMES, "Choose a town"),
   addressLine1: z.string().trim().min(4),
   gstin: z.string().trim().optional(),
   panNumber: z.string().trim().optional(),
@@ -67,6 +69,7 @@ export async function applyAsPartnerAction(_prev: ActionResult | null, formData:
     businessName: data.businessName,
     contactPhone: data.contactPhone,
     contactEmail: data.email,
+    city: data.city,
     addressLine1: data.addressLine1,
     gstin: data.gstin || null,
     panNumber: data.panNumber || null,
@@ -169,6 +172,7 @@ export async function createVehicleAction(_prev: ActionResult | null, formData: 
 const locationSchema = z.object({
   name: z.string().trim().min(2),
   addressLine: z.string().trim().min(4),
+  town: z.enum(TOWN_NAMES, "Choose a town"),
   area: z.string().trim().min(2),
   openingTime: z.string().trim().min(1),
   closingTime: z.string().trim().min(1),

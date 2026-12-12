@@ -136,6 +136,7 @@ async function main() {
           partnerId: partner.id,
           name: seed.locationName,
           addressLine: `${seed.area}, Manali, Himachal Pradesh`,
+          town: "Manali",
           area: seed.area,
           openingTime: "07:30",
           closingTime: "20:30",

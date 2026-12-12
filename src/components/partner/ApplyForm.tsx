@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { TownSelect } from "./TownSelect";
 import { applyAsPartnerAction } from "@/server/actions/partner";
 import type { ActionResult } from "@/server/actions/auth";
 
@@ -49,8 +50,12 @@ export function ApplyForm() {
             <Label htmlFor="contactPhone">Business phone</Label>
             <Input id="contactPhone" name="contactPhone" required />
           </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="city">Town</Label>
+            <TownSelect id="city" name="city" />
+          </div>
           <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="addressLine1">Business address (Manali)</Label>
+            <Label htmlFor="addressLine1">Business address</Label>
             <Input id="addressLine1" name="addressLine1" required />
           </div>
           <div className="space-y-1.5">

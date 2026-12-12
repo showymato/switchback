@@ -246,7 +246,7 @@ export function HeaderClient({ account }: { account: AccountLink }) {
                   <p className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.12em] text-olive-ink">
                     Verified local partners
                     <br />
-                    Manali · 32.24°N 77.19°E
+                    Himachal Pradesh
                   </p>
                 </div>
               </div>

@@ -108,7 +108,7 @@ export default async function RentalPassPage({ params }: { params: Promise<{ id:
                 <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-olive-ink">{titleCase(booking.pickupMethod)}</p>
                 <p className="mt-1 font-heading text-[18px] text-asphalt">{pickupLocation.name}</p>
                 <p className="text-[14.5px] text-asphalt/80">
-                  {formatAddress(pickupLocation.addressLine, pickupLocation.area)}
+                  {formatAddress(pickupLocation.addressLine, pickupLocation.area, pickupLocation.town)}
                 </p>
                 <p className="mt-1 text-[13.5px] text-olive-ink">
                   Counter open {pickupLocation.openingTime}–{pickupLocation.closingTime}

@@ -7,15 +7,16 @@ import { haversineKm } from "@/lib/geo";
 describe("search model", () => {
   it("round-trips a full search through the URL", () => {
     const state = parseSearch(
-      new URLSearchParams("category=suv&area=Mall Road&startsAt=2026-12-19T10:00&endsAt=2026-12-22T10:00&fourByFour=1&delivery=1&sort=price_asc&minPrice=500")
+      new URLSearchParams("category=suv&town=Shimla&area=Mall Road&startsAt=2026-12-19T10:00&endsAt=2026-12-22T10:00&fourByFour=1&delivery=1&sort=price_asc&minPrice=500")
     );
-    expect(state).toMatchObject({ category: "suv", area: "Mall Road", fourByFour: true, delivery: true, sort: "price_asc", minPrice: 500 });
+    expect(state).toMatchObject({ category: "suv", town: "Shimla", area: "Mall Road", fourByFour: true, delivery: true, sort: "price_asc", minPrice: 500 });
     expect(parseSearch(toSearchParams(state))).toEqual(state);
   });
 
   it("drops invalid values instead of trusting them", () => {
-    const state = parseSearch({ category: "spaceship", startsAt: "garbage", near: "999,999", minPrice: "-5", sort: "evil" });
+    const state = parseSearch({ category: "spaceship", town: "Atlantis", startsAt: "garbage", near: "999,999", minPrice: "-5", sort: "evil" });
     expect(state.category).toBeUndefined();
+    expect(state.town).toBeUndefined();
     expect(state.startsAt).toBeUndefined();
     expect(state.near).toBeUndefined();
     expect(state.minPrice).toBeUndefined();

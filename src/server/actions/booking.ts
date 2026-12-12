@@ -48,7 +48,7 @@ export async function startCheckoutAction(
   }
 
   // <input type="datetime-local"> values are plain wall-clock strings with no offset.
-  // Every pickup in this MVP happens in Manali, so we interpret them as IST (+05:30)
+  // Every pickup in this MVP happens in Himachal, so we interpret them as IST (+05:30)
   // rather than the server process's local timezone (UTC on Vercel).
   const startsAt = parseIst(parsed.data.startsAt);
   const endsAt = parseIst(parsed.data.endsAt);

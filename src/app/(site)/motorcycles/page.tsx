@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { VehicleResultsPage, type SearchParams } from "@/components/vehicles/VehicleResultsPage";
 
 export const metadata: Metadata = {
-  title: "Motorcycle rentals in Manali",
-  description: "Browse verified motorcycle rentals in Manali with transparent pricing and refundable deposits.",
+  title: "Motorcycle rentals in Himachal",
+  description: "Browse verified motorcycle rentals in Himachal with transparent pricing and refundable deposits.",
 };
 
 export default function MotorcyclesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -11,7 +11,7 @@ export default function MotorcyclesPage({ searchParams }: { searchParams: Promis
     <VehicleResultsPage
       searchParams={searchParams}
       forcedCategory="motorcycle"
-      title="Motorcycles in Manali"
+      title="Motorcycles"
       formAction="/motorcycles"
     />
   );

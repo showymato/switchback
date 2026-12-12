@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 export const metadata: Metadata = { title: "List your fleet" };
 
 const BENEFITS = [
-  "Reach travellers already searching for verified rentals in Manali",
+  "Reach travellers already searching for verified rentals in Himachal",
   "Manage vehicles, availability and pricing from one dashboard",
   "Server-side double-booking prevention — no overlapping reservations",
   "Transparent commission, with a running ledger you can audit",
@@ -15,7 +15,7 @@ const BENEFITS = [
 export default function PartnerLandingPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-      <h1 className="font-heading text-3xl text-foreground sm:text-4xl">Run a rental business in Manali?</h1>
+      <h1 className="font-heading text-3xl text-foreground sm:text-4xl">Run a rental business in Himachal?</h1>
       <p className="mt-4 text-lg text-muted-foreground">
         GOibex is a booking marketplace for verified motorcycle, scooter, car and SUV rental partners.
         Applications are reviewed before your vehicles can go live.

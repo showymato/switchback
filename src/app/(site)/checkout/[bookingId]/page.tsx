@@ -108,7 +108,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ booki
                       <div>
                         <dt className="text-[12.5px] text-olive-ink">{titleCase(booking.pickupMethod)}</dt>
                         <dd className="font-medium text-asphalt">
-                          {pickupLocation.name} · {formatAddress(pickupLocation.addressLine, pickupLocation.area)}
+                          {pickupLocation.name} · {formatAddress(pickupLocation.addressLine, pickupLocation.area, pickupLocation.town)}
                         </dd>
                       </div>
                     </div>

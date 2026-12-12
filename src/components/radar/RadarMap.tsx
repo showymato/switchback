@@ -4,7 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import maplibregl, { type Map as MlMap, type StyleSpecification } from "maplibre-gl";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MANALI } from "@/lib/geo";
+import { HIMACHAL } from "@/lib/geo";
 import { cn } from "@/lib/utils";
 
 /** A pickup point on the map, carrying the vehicles that can be collected there. */
@@ -138,6 +138,8 @@ export const RadarMap = forwardRef<
   RadarMapHandle,
   {
     points: MapPoint[];
+    /** Where to look when there are no points, e.g. a chosen town with no vehicles yet. */
+    emptyCenter?: { lat: number; lng: number };
     selectedPointId?: string | null;
     highlightVehicleId?: string | null;
     userLocation?: { lat: number; lng: number } | null;
@@ -148,7 +150,7 @@ export const RadarMap = forwardRef<
     onReady?: () => void;
   }
 >(function RadarMap(
-  { points, selectedPointId, highlightVehicleId, userLocation, onSelectPoint, onMoveEnd, interactive = "full", className, onReady },
+  { points, emptyCenter, selectedPointId, highlightVehicleId, userLocation, onSelectPoint, onMoveEnd, interactive = "full", className, onReady },
   ref
 ) {
   const container = useRef<HTMLDivElement>(null);
@@ -160,6 +162,8 @@ export const RadarMap = forwardRef<
   const [failed, setFailed] = useState(false);
   const pointsRef = useRef(points);
   pointsRef.current = points;
+  const centerRef = useRef(emptyCenter);
+  centerRef.current = emptyCenter;
   const callbacks = useRef({ onSelectPoint, onMoveEnd, onReady });
   callbacks.current = { onSelectPoint, onMoveEnd, onReady };
 
@@ -168,7 +172,8 @@ export const RadarMap = forwardRef<
     if (!map) return;
     const pts = pointsRef.current;
     if (pts.length === 0) {
-      map.easeTo({ center: [MANALI.lng, MANALI.lat], zoom: 12.5, duration: animate ? 800 : 0 });
+      const c = centerRef.current;
+      map.easeTo({ center: c ? [c.lng, c.lat] : [HIMACHAL.lng, HIMACHAL.lat], zoom: c ? 12 : 7, duration: animate ? 800 : 0 });
       return;
     }
     if (pts.length === 1) {
@@ -211,9 +216,9 @@ export const RadarMap = forwardRef<
       map = new maplibregl.Map({
         container: container.current,
         style,
-        center: [MANALI.lng, MANALI.lat],
-        zoom: 12.5,
-        minZoom: 8,
+        center: [HIMACHAL.lng, HIMACHAL.lat],
+        zoom: 7,
+        minZoom: 6,
         maxZoom: 17.5,
         attributionControl: { compact: true },
         cooperativeGestures: interactive === "preview",
@@ -272,7 +277,7 @@ export const RadarMap = forwardRef<
     setClusters(clusterPoints(map, points, 46));
     fitAll(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pointsKey, ready]);
+  }, [pointsKey, ready, emptyCenter?.lat, emptyCenter?.lng]);
 
   // ------------------------------------------------------------------ marker sync
   const [, setPortalTick] = useState(0);

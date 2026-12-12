@@ -2,6 +2,7 @@ import { unstable_rethrow } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Star } from "lucide-react";
+import { Destinations } from "@/components/home/Destinations";
 import { Hero } from "@/components/home/Hero";
 import { CategoryCatalogue } from "@/components/home/CategoryCatalogue";
 import { RadarPreview, type PreviewVehicle } from "@/components/home/RadarPreview";
@@ -52,7 +53,7 @@ const FAQ = [
   },
   {
     q: "Is GOibex the rental company?",
-    a: "GOibex is a booking marketplace. Vehicles are owned and operated by independent rental partners in Manali, each reviewed before their first vehicle can be listed.",
+    a: "GOibex is a booking marketplace. Vehicles are owned and operated by independent rental partners in Himachal, each reviewed before their first vehicle can be listed.",
   },
 ];
 
@@ -106,6 +107,8 @@ export default async function HomePage() {
 
       <CategoryCatalogue summary={summary} />
 
+      <Destinations areas={areas} />
+
       {/* ------------------------------------------------ Radar preview */}
       <section aria-labelledby="radar-title" className="bg-ivory-deep">
         <div className="mx-auto grid max-w-[1400px] gap-10 px-4 py-24 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-16 lg:px-10 lg:py-28">
@@ -115,7 +118,7 @@ export default async function HomePage() {
               Find your next ride around you.
             </h2>
             <p className="mt-5 max-w-md text-[16px] leading-relaxed text-olive-ink">
-              Every pickup counter on a terrain map of the valley, priced per day. Tap a pin to see what’s there, or let
+              Every pickup counter on a terrain map of Himachal, priced per day. Tap a pin to see what’s there, or let
               Radar sort rentals by how close they are to you — it only asks for your location when you press{" "}
               <em className="not-italic font-medium text-asphalt">Near me</em>.
             </p>
@@ -333,7 +336,7 @@ export default async function HomePage() {
       <section aria-labelledby="partner-title" className="mx-auto max-w-[1400px] px-4 py-24 sm:px-6 lg:px-10 lg:py-28">
         <div className="grid gap-10 rounded-[14px] bg-ivory-deep p-8 sm:p-12 lg:grid-cols-[1.3fr_1fr] lg:items-end lg:p-16">
           <div>
-            <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-olive-ink">For rental businesses in Manali</p>
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-olive-ink">For rental businesses in Himachal</p>
             <h2 id="partner-title" className="mt-3 font-display text-[clamp(2.2rem,4.6vw,3.8rem)]">Your fleet. More journeys.</h2>
             <p className="mt-5 max-w-lg text-[16px] leading-relaxed text-olive-ink">
               List your vehicles, manage availability and pricing, and receive bookings in one dashboard. Applications

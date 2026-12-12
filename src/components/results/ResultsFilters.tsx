@@ -4,9 +4,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { searchHref, type SearchState } from "@/lib/search";
+import { getTown } from "@/lib/himachal";
 import { cn } from "@/lib/utils";
 
 export interface FilterArea {
+  town: string;
   area: string;
   vehicleCount: number;
 }
@@ -85,6 +87,22 @@ function FilterPanel({
   onChange: (patch: Partial<SearchState>) => void;
 }) {
   const presetIndex = PRICE_PRESETS.findIndex((p) => p.min === state.minPrice && p.max === state.maxPrice);
+  // "All", then each town with vehicles; the chosen town also lists its pickup areas.
+  const towns = [...new Set([...areas.map((a) => a.town), ...(state.town ? [state.town] : [])])].sort();
+  const total = (list: FilterArea[]) => list.reduce((n, a) => n + a.vehicleCount, 0);
+  const places = [
+    { town: undefined as SearchState["town"], area: undefined as string | undefined, vehicleCount: total(areas) },
+    ...towns.flatMap((name) => {
+      const town = getTown(name)?.name;
+      if (!town) return [];
+      const inTown = areas.filter((a) => a.town === town);
+      return [
+        { town, area: undefined as string | undefined, vehicleCount: total(inTown) },
+        ...(state.town === town ? inTown.map((a) => ({ town, area: a.area as string | undefined, vehicleCount: a.vehicleCount })) : []),
+      ];
+    }),
+  ];
+
   return (
     <div className="space-y-7">
       <fieldset>
@@ -157,25 +175,25 @@ function FilterPanel({
         onChange={(v) => onChange({ minSeats: v })}
       />
 
-      {areas.length > 0 && (
+      {places.length > 1 && (
         <fieldset>
-          <legend className="font-mono text-[10px] uppercase tracking-[0.16em] text-olive-ink">Pickup area</legend>
+          <legend className="font-mono text-[10px] uppercase tracking-[0.16em] text-olive-ink">Pickup town</legend>
           <div className="mt-2.5 space-y-0.5">
-            {[{ area: undefined as string | undefined, vehicleCount: areas.reduce((n, a) => n + a.vehicleCount, 0) }, ...areas].map((a) => {
-              const active = !state.near && state.area === a.area;
+            {places.map((a) => {
+              const active = !state.near && state.town === a.town && state.area === a.area;
               return (
                 <label
-                  key={a.area ?? "all"}
-                  className="flex cursor-pointer items-center gap-3 rounded-[6px] px-2 py-2 hover:bg-ivory-deep"
+                  key={`${a.town ?? "all"}/${a.area ?? ""}`}
+                  className={cn("flex cursor-pointer items-center gap-3 rounded-[6px] px-2 py-2 hover:bg-ivory-deep", a.area && "pl-7")}
                 >
                   <input
                     type="radio"
                     name="area"
                     checked={active}
-                    onChange={() => onChange({ area: a.area, near: undefined, sort: state.sort === "distance" ? undefined : state.sort })}
+                    onChange={() => onChange({ town: a.town, area: a.area, near: undefined, sort: state.sort === "distance" ? undefined : state.sort })}
                     className="size-4 accent-[var(--alpine)]"
                   />
-                  <span className="flex-1 text-[14px] text-asphalt">{a.area ?? "All of Manali"}</span>
+                  <span className="flex-1 text-[14px] text-asphalt">{a.area ?? a.town ?? "All of Himachal"}</span>
                   <span className="font-mono text-[11px] text-olive-ink tabular">{a.vehicleCount}</span>
                 </label>
               );
@@ -265,7 +283,7 @@ export function ResultsFilters({
               <button
                 type="button"
                 onClick={() =>
-                  apply({ minPrice: undefined, maxPrice: undefined, transmission: undefined, minSeats: undefined, fourByFour: undefined, delivery: undefined, area: undefined })
+                  apply({ minPrice: undefined, maxPrice: undefined, transmission: undefined, minSeats: undefined, fourByFour: undefined, delivery: undefined, town: undefined, area: undefined })
                 }
                 className="h-12 flex-1 rounded-[6px] border border-asphalt/15 text-[15px] font-medium"
               >

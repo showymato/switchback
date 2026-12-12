@@ -1,5 +1,5 @@
-/** Centre of the Manali service area (Mall Road). Used only as a map default, never as "your location". */
-export const MANALI = { lat: 32.2432, lng: 77.1892 } as const;
+/** Centre of Himachal Pradesh. Used only as a map default, never as "your location". */
+export const HIMACHAL = { lat: 31.9, lng: 77.2 } as const;
 
 export function parseCoord(value: string | null | undefined): number | null {
   if (value == null || value === "") return null;
@@ -32,7 +32,10 @@ export function formatLatLng(lat: number, lng: number, digits = 2): string {
   return `${Math.abs(lat).toFixed(digits)}°${lat >= 0 ? "N" : "S"} ${Math.abs(lng).toFixed(digits)}°${lng >= 0 ? "E" : "W"}`;
 }
 
-/** "Street, Area" without repeating the area when the address line already names it. */
-export function formatAddress(addressLine: string, area: string): string {
-  return addressLine.toLowerCase().includes(area.toLowerCase()) ? addressLine : `${addressLine}, ${area}`;
+/** "Street, Area, Town" without repeating a part the address line already names. */
+export function formatAddress(addressLine: string, area: string, town: string): string {
+  return [area, town].reduce(
+    (line, part) => (line.toLowerCase().includes(part.toLowerCase()) ? line : `${line}, ${part}`),
+    addressLine
+  );
 }

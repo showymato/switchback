@@ -1,0 +1,1 @@
+ALTER TABLE "pickup_locations" ADD COLUMN "town" text DEFAULT 'Manali' NOT NULL;

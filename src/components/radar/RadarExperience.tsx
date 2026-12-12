@@ -14,6 +14,7 @@ import { CATEGORIES, CATEGORY_LABEL, durationHours, formatDuration, searchHref, 
 import { directionsUrl, formatKm, haversineKm } from "@/lib/geo";
 import { formatPaise } from "@/lib/format";
 import { useMediaQuery } from "@/lib/use-media";
+import { getTown } from "@/lib/himachal";
 import { cn } from "@/lib/utils";
 import type { VehicleCategory } from "@/db/schema";
 
@@ -361,7 +362,7 @@ export function RadarExperience({
   const mapEl = (
     <RadarMap
       ref={mapApi}
-      points={points}
+      points={points} emptyCenter={getTown(state.town)}
       selectedPointId={selectedPoint}
       highlightVehicleId={hoverVehicle}
       userLocation={userLoc}

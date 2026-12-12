@@ -1,7 +1,7 @@
 /**
  * Calendar maths on plain "YYYY-MM-DD" keys, done in UTC so the visitor's own
  * browser time zone can never shift a day. "Today" is always today in India (IST),
- * because every rental starts and ends in Manali.
+ * because every rental starts and ends in Himachal.
  */
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;

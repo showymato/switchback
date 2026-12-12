@@ -6,7 +6,7 @@ import { parseSearch } from "@/lib/search";
 
 export const metadata: Metadata = {
   title: "GOibex Radar — rentals on the map",
-  description: "Find motorcycles, scooters, cars and 4×4s around you in Manali on an interactive terrain map.",
+  description: "Find motorcycles, scooters, cars and 4×4s around you in Himachal on an interactive terrain map.",
 };
 
 export default async function RadarPage({ searchParams }: PageProps<"/radar">) {

@@ -1,3 +1,5 @@
+import { getTown, type Town } from "@/lib/himachal";
+
 /**
  * The one search model shared by the hero booking module, the results page and the
  * Radar map. Everything lives in the URL so a search can be shared, bookmarked,
@@ -15,6 +17,7 @@ export type Sort = (typeof SORTS)[number];
 
 export interface SearchState {
   category?: Category;
+  town?: Town;
   area?: string;
   startsAt?: string;
   endsAt?: string;
@@ -63,6 +66,7 @@ export function parseSearch(params: RawParams): SearchState {
 
   return {
     category: CATEGORIES.includes(category as Category) ? (category as Category) : undefined,
+    town: getTown(get(params, "town"))?.name,
     area: get(params, "area")?.slice(0, 80),
     startsAt: startsAt && DATETIME_RE.test(startsAt) ? startsAt : undefined,
     endsAt: endsAt && DATETIME_RE.test(endsAt) ? endsAt : undefined,
@@ -80,6 +84,7 @@ export function parseSearch(params: RawParams): SearchState {
 export function toSearchParams(state: SearchState): URLSearchParams {
   const p = new URLSearchParams();
   if (state.category) p.set("category", state.category);
+  if (state.town) p.set("town", state.town);
   if (state.area) p.set("area", state.area);
   if (state.startsAt) p.set("startsAt", state.startsAt);
   if (state.endsAt) p.set("endsAt", state.endsAt);

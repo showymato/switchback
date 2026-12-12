@@ -27,9 +27,11 @@ import {
   type DayKey,
 } from "@/lib/dates";
 import { useMediaQuery } from "@/lib/use-media";
+import { placeLabel, TOWNS, type Town } from "@/lib/himachal";
 import { cn } from "@/lib/utils";
 
 export interface AreaOption {
+  town: string;
   area: string;
   vehicleCount: number;
   deliveryCount: number;
@@ -49,8 +51,8 @@ export function requestLocation(): Promise<{ lat: number; lng: number }> {
         reject(
           new Error(
             err.code === err.PERMISSION_DENIED
-              ? "Location access was declined. Showing all of Manali instead."
-              : "We couldn't get your location. Showing all of Manali instead."
+              ? "Location access was declined. Showing all of Himachal instead."
+              : "We couldn't get your location. Showing all of Himachal instead."
           )
         ),
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 }
@@ -88,6 +90,7 @@ export function BookingModule({
     end: splitDateTime(initial.endsAt),
   };
   const [category, setCategory] = useState<Category | "all">(initial.category ?? "all");
+  const [town, setTown] = useState<Town | undefined>(initial.town);
   const [area, setArea] = useState<string | undefined>(initial.area);
   const [near, setNear] = useState<SearchState["near"]>(initial.near);
   const [delivery, setDelivery] = useState(Boolean(initial.delivery));
@@ -107,10 +110,25 @@ export function BookingModule({
   const hours = durationHours(startsAt, endsAt);
   const deliveryOffered = areas.some((a) => a.deliveryCount > 0);
 
-  const filteredAreas = useMemo(
-    () => areas.filter((a) => a.area.toLowerCase().includes(query.trim().toLowerCase())),
-    [areas, query]
-  );
+  // Every town GOibex covers, those with vehicles first, each followed by its pickup areas.
+  const places = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const matches = (...names: string[]) => names.some((n) => n.toLowerCase().includes(q));
+    return TOWNS.map((t) => {
+      const inTown = areas.filter((a) => a.town === t.name);
+      return { ...t, inTown, count: inTown.reduce((n, a) => n + a.vehicleCount, 0) };
+    })
+      .sort((a, b) => Number(b.count > 0) - Number(a.count > 0) || a.name.localeCompare(b.name))
+      .flatMap((t) => {
+        const townMatches = matches(t.name, t.district);
+        const shownAreas = t.inTown.filter((a) => townMatches || matches(a.area));
+        if (!townMatches && shownAreas.length === 0) return [];
+        return [
+          { town: t.name as Town, area: undefined as string | undefined, label: t.name as string, hint: `${t.district} district`, count: t.count },
+          ...shownAreas.map((a) => ({ town: t.name as Town, area: a.area as string | undefined, label: a.area, hint: "", count: a.vehicleCount })),
+        ];
+      });
+  }, [areas, query]);
 
   // Time slots already in the past today (IST) are not offered for a same-day pickup.
   const today = todayIst();
@@ -120,7 +138,7 @@ export function BookingModule({
     (t) => !(startDay && endDay === startDay) || timeToMinutes(t) > timeToMinutes(startTime)
   );
 
-  const locationLabel = near ? "Near you" : area ?? "All of Manali";
+  const locationLabel = near ? "Near you" : placeLabel(area, town) || "All of Himachal";
 
   function validate(): string | null {
     if (startDay && !endDay) return "Choose a return date to check availability.";
@@ -135,6 +153,7 @@ export function BookingModule({
     return {
       ...(variant === "compact" ? initial : {}),
       category: category === "all" ? undefined : category,
+      town: near ? undefined : town,
       area: near ? undefined : area,
       near,
       delivery: delivery || undefined,
@@ -158,6 +177,7 @@ export function BookingModule({
     try {
       const pos = await requestLocation();
       setNear(pos);
+      setTown(undefined);
       setArea(undefined);
       setLocOpen(false);
     } catch (err) {
@@ -260,8 +280,8 @@ export function BookingModule({
                 autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search pickup areas"
-                aria-label="Search pickup areas"
+                placeholder="Search towns and areas"
+                aria-label="Search towns and areas"
                 className="h-12 w-full bg-transparent text-[15px] outline-none placeholder:text-olive"
               />
             </div>
@@ -283,34 +303,41 @@ export function BookingModule({
               </button>
               {message && <p className="px-3 pb-2 text-[12.5px] text-expedition-ink" role="status">{message}</p>}
               <div className="my-1 h-px bg-asphalt/10" />
-              {[{ area: undefined as string | undefined, label: "All of Manali", count: areas.reduce((n, a) => n + a.vehicleCount, 0) }, ...filteredAreas.map((a) => ({ area: a.area as string | undefined, label: a.area, count: a.vehicleCount }))]
-                .filter((o) => o.area !== undefined || !query)
+              {[
+                { town: undefined as Town | undefined, area: undefined as string | undefined, label: "All of Himachal", hint: "", count: areas.reduce((n, a) => n + a.vehicleCount, 0) },
+                ...places,
+              ]
+                .filter((o) => o.town !== undefined || !query)
                 .map((o) => {
-                  const active = !near && area === o.area;
+                  const active = !near && town === o.town && area === o.area;
                   return (
                     <button
-                      key={o.label}
+                      key={`${o.town ?? "all"}/${o.area ?? ""}`}
                       type="button"
                       onClick={() => {
+                        setTown(o.town);
                         setArea(o.area);
                         setNear(undefined);
                         setMessage(null);
                         setLocOpen(false);
                       }}
-                      className="flex w-full items-center gap-3 rounded-[6px] px-3 py-2.5 text-left hover:bg-ivory-deep"
+                      className={cn("flex w-full items-center gap-3 rounded-[6px] px-3 py-2.5 text-left hover:bg-ivory-deep", o.area && "pl-9")}
                     >
                       <MapPin className="size-4 text-olive" aria-hidden />
-                      <span className="flex-1 text-[14.5px] font-medium">{o.label}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className={cn("block text-[14.5px]", !o.area && "font-medium")}>{o.label}</span>
+                        {o.hint && <span className="block text-[12.5px] text-olive-ink">{o.hint}</span>}
+                      </span>
                       <span className="font-mono text-[11px] text-olive-ink tabular">
-                        {o.count} {o.count === 1 ? "vehicle" : "vehicles"}
+                        {o.count === 0 ? "None yet" : `${o.count} ${o.count === 1 ? "vehicle" : "vehicles"}`}
                       </span>
                       {active && <Check className="size-4 text-alpine" />}
                     </button>
                   );
                 })}
-              {query && filteredAreas.length === 0 && (
+              {query && places.length === 0 && (
                 <p className="px-3 py-3 text-[13.5px] text-olive-ink">
-                  No partner has a pickup counter in “{query}” yet.
+                  We don’t cover “{query}” yet. Try a nearby town.
                 </p>
               )}
             </div>
@@ -421,7 +448,7 @@ export function BookingModule({
             </div>
             <div className="flex items-center justify-between gap-3 border-t border-asphalt/10 px-5 py-3">
               <p className="text-[12.5px] text-olive-ink">
-                Times are Manali time (IST). Some vehicles need a minimum of 24 hours.
+                Times are Indian time (IST). Some vehicles need a minimum of 24 hours.
               </p>
               <button
                 type="button"

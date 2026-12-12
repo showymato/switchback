@@ -24,6 +24,7 @@ export async function getGarageVehiclesAction(slugs: string[]): Promise<VehicleC
         vehicle: r.vehicle,
         partnerName: r.partnerName,
         partnerStatus: r.partnerStatus,
+        pickupTown: r.pickupTown,
         pickupArea: r.pickupArea,
         images: r.images.map((i) => ({ fileKey: i.fileKey })),
         fourByFour: r.fourByFour,

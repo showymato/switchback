@@ -9,6 +9,7 @@ import { parseIst, type SearchState } from "@/lib/search";
 
 export interface VehicleSearchFilters {
   category?: VehicleCategory;
+  town?: string;
   area?: string;
   startsAt?: Date;
   endsAt?: Date;
@@ -37,6 +38,7 @@ function listedConditions() {
 export function filtersFromSearch(state: SearchState): VehicleSearchFilters {
   return {
     category: state.category,
+    town: state.town,
     area: state.area,
     startsAt: parseIst(state.startsAt),
     endsAt: parseIst(state.endsAt),
@@ -55,6 +57,7 @@ export async function searchVehicles(filters: VehicleSearchFilters) {
   const conditions = listedConditions();
 
   if (filters.category) conditions.push(eq(vehicles.category, filters.category));
+  if (filters.town) conditions.push(eq(pickupLocations.town, filters.town));
   if (filters.area) conditions.push(eq(pickupLocations.area, filters.area));
   if (filters.minPricePaise != null) conditions.push(gte(vehicles.dailyRatePaise, filters.minPricePaise));
   if (filters.maxPricePaise != null) conditions.push(lte(vehicles.dailyRatePaise, filters.maxPricePaise));
@@ -103,6 +106,7 @@ export async function searchVehicles(filters: VehicleSearchFilters) {
       partnerName: partners.businessName,
       partnerStatus: partners.status,
       commissionBps: partners.commissionBps,
+      pickupTown: pickupLocations.town,
       pickupArea: pickupLocations.area,
       pickupName: pickupLocations.name,
       pickupLat: pickupLocations.latitude,
@@ -190,6 +194,7 @@ export type VehicleSearchResult = Awaited<ReturnType<typeof searchVehicles>>[num
 export async function getPickupAreas() {
   const rows = await db
     .select({
+      town: pickupLocations.town,
       area: pickupLocations.area,
       vehicleCount: sql<number>`count(distinct ${vehicles.id})::int`,
       lat: sql<string | null>`avg(nullif(${pickupLocations.latitude}, '')::float8)::text`,
@@ -200,10 +205,11 @@ export async function getPickupAreas() {
     .innerJoin(partners, eq(vehicles.partnerId, partners.id))
     .innerJoin(pickupLocations, eq(vehicles.pickupLocationId, pickupLocations.id))
     .where(and(...listedConditions(), eq(pickupLocations.isActive, true)))
-    .groupBy(pickupLocations.area)
-    .orderBy(asc(pickupLocations.area));
+    .groupBy(pickupLocations.town, pickupLocations.area)
+    .orderBy(asc(pickupLocations.town), asc(pickupLocations.area));
 
   return rows.map((r) => ({
+    town: r.town,
     area: r.area,
     vehicleCount: r.vehicleCount,
     deliveryCount: r.deliveryCount,

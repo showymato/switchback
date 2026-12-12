@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { TownSelect } from "./TownSelect";
 import { createPickupLocationAction } from "@/server/actions/partner";
 import type { ActionResult } from "@/server/actions/auth";
 
@@ -26,10 +27,14 @@ export function NewPickupLocationForm() {
         <Input id="loc-name" name="name" required />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="loc-area">Area</Label>
-        <Input id="loc-area" name="area" required placeholder="e.g. Old Manali" />
+        <Label htmlFor="loc-town">Town</Label>
+        <TownSelect id="loc-town" name="town" />
       </div>
-      <div className="space-y-1.5 sm:col-span-2">
+      <div className="space-y-1.5">
+        <Label htmlFor="loc-area">Area</Label>
+        <Input id="loc-area" name="area" required placeholder="e.g. Mall Road" />
+      </div>
+      <div className="space-y-1.5">
         <Label htmlFor="loc-address">Address</Label>
         <Input id="loc-address" name="addressLine" required />
       </div>

@@ -68,7 +68,7 @@ export default async function AccountOverviewPage() {
       {upcoming.length === 0 ? (
         <EmptyState
           title="No upcoming bookings yet"
-          body="Browse verified motorcycles, scooters, cars and SUVs from local partners in Manali."
+          body="Browse verified motorcycles, scooters, cars and SUVs from local partners in Himachal."
           action={
             <Button render={<Link href="/vehicles" />} nativeButton={false}>
               Browse vehicles

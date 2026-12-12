@@ -57,7 +57,7 @@ export function SiteFooter() {
               long way.
             </p>
             <p className="mt-6 max-w-sm text-[15px] leading-relaxed text-ivory/70">
-              Motorcycles, scooters, cars and 4×4s from verified rental partners in Manali, Himachal Pradesh.
+              Motorcycles, scooters, cars and 4×4s from verified rental partners in Himachal Pradesh.
             </p>
             <Link
               href="/vehicles"
@@ -87,7 +87,7 @@ export function SiteFooter() {
         <div className="mt-16 flex flex-col gap-6 border-t border-ivory/15 pt-8 lg:flex-row lg:items-end lg:justify-between">
           <Logo tone="light" className="text-[30px]" />
           <div className="space-y-1 font-mono text-[10.5px] uppercase tracking-[0.12em] text-ivory/50 lg:text-right">
-            <p>Manali · Himachal Pradesh · 32°14′N 77°11′E · 2,050 m</p>
+            <p>Himachal Pradesh, India</p>
             <p>
               &copy; {COPYRIGHT_YEAR} GOibex. A booking marketplace — vehicles are owned and operated by independent,
               verified rental partners.

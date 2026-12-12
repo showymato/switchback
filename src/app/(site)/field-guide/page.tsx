@@ -8,7 +8,7 @@ import { GuideCard } from "@/components/field-guide/GuideCard";
 
 export const metadata: Metadata = {
   title: "Field Guide",
-  description: "Practical guidance for renting and riding around Manali: choosing a vehicle, altitude, permits and pickup day.",
+  description: "Practical guidance for renting and riding in Himachal: choosing a vehicle, altitude, permits and pickup day.",
 };
 
 export default function FieldGuidePage() {
@@ -19,7 +19,7 @@ export default function FieldGuidePage() {
         <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-expedition-ink">GOibex Field Guide</p>
         <h1 className="font-display mt-4 text-[clamp(2.75rem,1.8rem+4vw,5.5rem)] text-asphalt">Know the road before you ride it.</h1>
         <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-olive-ink">
-          Plain, practical notes for renting in Manali. Conditions change by the season and by the day, so we tell you what
+          Plain, practical notes for renting in Himachal, starting with the roads around Manali. Conditions change by the season and by the day, so we tell you what
           to check, not what to assume.
         </p>
       </header>

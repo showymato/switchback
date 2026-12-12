@@ -73,6 +73,8 @@ export const pickupLocations = pgTable("pickup_locations", {
     .references(() => partners.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   addressLine: text("address_line").notNull(),
+  // One of TOWNS in src/lib/himachal.ts. Area names repeat between towns (several have a Mall Road).
+  town: text("town").notNull().default("Manali"),
   area: text("area").notNull(),
   latitude: text("latitude"),
   longitude: text("longitude"),

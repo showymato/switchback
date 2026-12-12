@@ -27,7 +27,7 @@ export function Hero({ areas }: { areas: AreaOption[] }) {
 
         <div className="relative mx-auto flex h-full max-w-[1400px] flex-col justify-end px-4 pb-8 sm:px-6 lg:justify-center lg:px-10 lg:pb-40">
           <p className="goibex-fade-up font-mono text-[10.5px] uppercase tracking-[0.2em] text-ivory/75 [animation-delay:200ms]">
-            Manali · Himachal Pradesh · 2,050 m
+            Himachal Pradesh · All 12 districts
           </p>
           <h1 id="hero-title" className="mt-3 font-display text-[clamp(2.9rem,8.4vw,7.4rem)] text-ivory">
             <span className="goibex-line">
@@ -40,7 +40,7 @@ export function Hero({ areas }: { areas: AreaOption[] }) {
             </span>
           </h1>
           <p className="goibex-fade-up mt-4 max-w-[30rem] text-[15.5px] leading-relaxed text-ivory/85 [animation-delay:420ms] sm:text-[17px]">
-            Rent motorcycles, cars and 4×4s from verified local partners in Manali.
+            Rent motorcycles, cars and 4×4s from verified local partners in Himachal.
           </p>
         </div>
       </div>

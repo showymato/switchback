@@ -83,7 +83,7 @@ export function BookingForm({
           <input id="endsAt" name="endsAt" type="datetime-local" required defaultValue={defaultEndsAt} className={inputClass} {...aria("endsAt")} />
         </Field>
       </div>
-      <p className="-mt-2 text-[12.5px] text-olive-ink">Times are Manali time (IST). Minimum rental {minRentalHours} hours.</p>
+      <p className="-mt-2 text-[12.5px] text-olive-ink">Times are Indian time (IST). Minimum rental {minRentalHours} hours.</p>
 
       <Field id="pickupMethod" label="How you'll collect it" error={errors.pickupMethod}>
         <select id="pickupMethod" name="pickupMethod" defaultValue="partner_counter" className={cn(inputClass, "pr-8")}>

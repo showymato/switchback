@@ -16,7 +16,7 @@ export default function TermsPage() {
         <h2>What GOibex is</h2>
         <p>
           GOibex operates a booking marketplace connecting customers with independent vehicle rental
-          partners in Manali, Himachal Pradesh. The rental contract for each vehicle is between the customer and
+          partners in Himachal Pradesh. The rental contract for each vehicle is between the customer and
           the rental partner; GOibex facilitates discovery, booking, payment collection, and dispute support.
         </p>
       </section>
