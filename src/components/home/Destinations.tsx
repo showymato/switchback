@@ -6,7 +6,7 @@ import type { AreaOption } from "@/components/search/BookingModule";
 export function Destinations({ areas }: { areas: AreaOption[] }) {
   const count = (town: string) => areas.filter((a) => a.town === town).reduce((n, a) => n + a.vehicleCount, 0);
   return (
-    <section aria-labelledby="destinations-title" className="mx-auto max-w-[1400px] px-4 py-24 sm:px-6 lg:px-10">
+    <section aria-labelledby="destinations-title" className="mx-auto max-w-[1400px] px-4 pb-24 sm:px-6 lg:px-10">
       <h2 id="destinations-title" className="font-display text-[clamp(2.2rem,4.6vw,3.8rem)]">
         Across Himachal.
       </h2>
