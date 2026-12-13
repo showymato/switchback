@@ -1,6 +1,6 @@
 # Handoff — 13 December 2026
 
-Branch: `goibex-phase-1`. Everything below is committed and pushed. **None of it is live yet.**
+Branch: `goibex-phase-1`. **Live** at https://switchback-ashy.vercel.app, with migration `0002_pickup_town` applied.
 
 ## What changed
 
@@ -10,25 +10,11 @@ Branch: `goibex-phase-1`. Everything below is committed and pushed. **None of it
 2. `c3b589f` Himachal coverage: 23 towns in 12 districts (`src/lib/himachal.ts`), a town on each pickup
    location, town search/filter/map, partner sign-up from any town, homepage destinations section.
 
-## To go live, in this order
-
-1. Run `npm run db:migrate` against the production database. It applies `0002_pickup_town`, which adds
-   `pickup_locations.town` (existing rows become "Manali"). The new code fails without it, including
-   on Vercel previews that use the production database.
-2. `npx vercel deploy --prod`
-3. Open `/`, `/vehicles?town=Manali`, `/vehicles?town=Shimla`, `/radar` and log in once.
-
 ## What was tested
 
-- Route fixes: build, 22 automated tests, and a browser crawl of every route as visitor, customer,
-  partner and admin passed.
-- Himachal version: type-check, lint and a Vercel preview build passed. A browser run of the full
-  customer/partner/admin journey passed 22 of 23 steps.
-- The failed step: the admin page showed the error screen once after approving a vehicle (the approval
-  saved). It then worked 16 of 16 times without the test's request interception, so the test setup is
-  the likely cause, but this is not proven.
-- Not done: the automated tests and the full route crawl have not been run on the Himachal version. A
-  clean rerun of the journey was stopped part-way.
+On the Himachal version, against a copy of the database: 22 automated tests, all 23 steps of the
+customer/partner/admin journey, and a crawl of every route as visitor, customer, partner and admin. All
+passed. Public pages and login redirects were then checked on the live site.
 
 ## Still open
 
