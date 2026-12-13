@@ -71,16 +71,19 @@ npm run dev
 
 ### Admin bootstrap
 
-`npm run db:seed` creates a `super_admin` user from `ADMIN_BOOTSTRAP_EMAIL` /
-`ADMIN_BOOTSTRAP_PASSWORD` in `.env.local` (defaults: `admin@switchback.test` /
-`ChangeMe123!` if unset). **Change this password immediately in a real deployment** — the seed
-script is meant for development, not for provisioning a production admin account. For
-production, insert the first admin directly via SQL with a properly generated bcrypt hash, or
-build a one-time CLI bootstrap script before going live (not included here).
+Set these in `.env.local` before seeding (at least 12 characters each). There are no default passwords,
+and the seed script refuses to run without them:
+
+- `ADMIN_BOOTSTRAP_PASSWORD` for the `super_admin` user, whose email is `ADMIN_BOOTSTRAP_EMAIL`
+  (default `admin@switchback.test`)
+- `DEMO_ACCOUNT_PASSWORD` for the demo accounts below
+
+Never write real passwords in this file: the repository is public. Re-running the seed does not change
+the password of an account that already exists.
 
 The seed script also creates:
-- A demo customer: `customer@switchback.test` / `Passw0rd!123`
-- Two demo (pre-approved) partners: `ridgeline@switchback.test`, `highpass@switchback.test`, both `Passw0rd!123`
+- A demo customer: `customer@switchback.test`
+- Two demo (pre-approved) partners: `ridgeline@switchback.test`, `highpass@switchback.test`
 - Five published demo vehicles across all four categories
 
 ### Payments

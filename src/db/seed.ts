@@ -10,11 +10,19 @@ import * as schema from "./schema";
 
 neonConfig.webSocketConstructor = ws;
 
+function requiredPassword(name: string): string {
+  const value = process.env[name];
+  if (!value || value.length < 12) throw new Error(`Set ${name} in .env.local to a password of at least 12 characters.`);
+  return value;
+}
+
 async function main() {
+  // No fallback passwords: this repo is public, so a default here would be a published login.
+  const adminPasswordHash = await bcrypt.hash(requiredPassword("ADMIN_BOOTSTRAP_PASSWORD"), 12);
+  const passwordHash = await bcrypt.hash(requiredPassword("DEMO_ACCOUNT_PASSWORD"), 12);
+
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   const db = drizzle(pool, { schema });
-
-  const passwordHash = await bcrypt.hash("Passw0rd!123", 10);
 
   console.log("Seeding admin user...");
   const adminEmail = process.env.ADMIN_BOOTSTRAP_EMAIL || "admin@switchback.test";
@@ -22,7 +30,7 @@ async function main() {
     .insert(schema.users)
     .values({
       email: adminEmail,
-      passwordHash,
+      passwordHash: adminPasswordHash,
       fullName: "Switchback Admin",
       role: "super_admin",
       phone: "+919800000001",

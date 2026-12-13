@@ -18,8 +18,8 @@ passed. Public pages and login redirects were then checked on the live site.
 
 ## Still open
 
-- **Security:** the README publishes demo passwords, the GitHub repo is public, and the seeded admin
-  login worked on a copy of the live database. Change the admin, partner and customer demo passwords.
+- Demo and admin passwords were replaced on 13 December 2026 and old sessions ended. The new ones are in
+  `.env.local` (`ADMIN_BOOTSTRAP_PASSWORD`, `DEMO_ACCOUNT_PASSWORD`), which is not in Git.
 - Next.js 16.4.3 has published security advisories; `npm audit` lists them.
 - Only Manali has vehicles. Other towns say "No vehicles yet" until a partner there is approved.
 - Payments are still in test mode.
