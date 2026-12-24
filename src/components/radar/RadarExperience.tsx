@@ -242,9 +242,9 @@ export function RadarExperience({
     <div ref={listRef}>
       {listed.length === 0 ? (
         <div className="rounded-[10px] border border-asphalt/10 bg-card p-8 text-center">
-          <p className="font-heading text-[18px]">No rentals {bounds ? "in this part of the map" : "match"}.</p>
+          <p className="font-heading text-[18px]">{areas.length === 0 ? "No rentals listed yet." : `No rentals ${bounds ? "in this part of the map" : "match"}.`}</p>
           <p className="mt-2 text-[14px] text-olive-ink">
-            {bounds ? "Zoom out or clear the map area." : "Try other dates, another category, or all pickup areas."}
+            {areas.length === 0 ? "We’re signing up rental partners across Himachal." : bounds ? "Zoom out or clear the map area." : "Try other dates, another category, or all pickup areas."}
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             {bounds && (

@@ -113,6 +113,7 @@ export async function VehicleResultsPage({
     if (value != null) chips.push({ label: label(value), href: href({ [key]: undefined }) });
   }
   const filterCount = chips.length;
+  const noneListed = !loadError && areas.length === 0;
   const townEmpty = !loadError && Boolean(state.town) && !areas.some((a) => a.town === state.town);
 
   const start = splitDateTime(state.startsAt).day;
@@ -240,36 +241,38 @@ export async function VehicleResultsPage({
           ) : results.length === 0 && !dateRangeInvalid ? (
             <div className="relative isolate mt-8 overflow-hidden rounded-[10px] border border-asphalt/10 bg-card px-6 py-14 text-center sm:px-10">
               <div aria-hidden className="contours absolute inset-0 -z-10 text-alpine opacity-[0.06]" />
-              <p className="font-display text-[clamp(1.6rem,3vw,2.2rem)]">{townEmpty ? `No vehicles in ${state.town} yet.` : "Nothing matches yet."}</p>
+              <p className="font-display text-[clamp(1.6rem,3vw,2.2rem)]">{townEmpty ? `No vehicles in ${state.town} yet.` : noneListed ? "No vehicles listed yet." : "Nothing matches yet."}</p>
               <p className="mx-auto mt-3 max-w-md text-[14.5px] text-olive-ink">
-                {townEmpty
+                {noneListed && !state.town
+                  ? "We’re signing up rental partners across Himachal. Choose a pickup town above and we can email you when one opens there."
+                  : townEmpty
                   ? "No rental partner is live here today. Look elsewhere in Himachal, or leave your email below and we’ll tell you when that changes."
                   : hours != null
                   ? "Every vehicle that fits these filters is booked or unavailable for those dates. Try one of these:"
                   : "No listed vehicle fits all of these filters. Try one of these:"}
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-2">
-                {hours != null && (
+                {hours != null && !noneListed && (
                   <Link href={href({ startsAt: undefined, endsAt: undefined })} className="inline-flex h-10 items-center rounded-[6px] border border-asphalt/15 px-4 text-[14px] font-medium hover:border-asphalt/40">
                     Browse without dates
                   </Link>
                 )}
-                {state.category && (
+                {state.category && !noneListed && (
                   <Link href={searchHref("/vehicles", { ...state, category: undefined, fourByFour: undefined })} className="inline-flex h-10 items-center rounded-[6px] border border-asphalt/15 px-4 text-[14px] font-medium hover:border-asphalt/40">
                     All categories
                   </Link>
                 )}
-                {(state.town || state.area || state.near) && (
+                {(state.town || state.area || state.near) && !noneListed && (
                   <Link href={href({ town: undefined, area: undefined, near: undefined, sort: undefined })} className="inline-flex h-10 items-center rounded-[6px] border border-asphalt/15 px-4 text-[14px] font-medium hover:border-asphalt/40">
                     All of Himachal
                   </Link>
                 )}
-                {townEmpty && (
+                {(townEmpty || noneListed) && (
                   <Link href="/partner" className="inline-flex h-10 items-center rounded-[6px] bg-alpine px-4 text-[14px] font-semibold text-ivory">
                     List your vehicles
                   </Link>
                 )}
-                {filterCount > 0 && !townEmpty && (
+                {filterCount > 0 && !townEmpty && !noneListed && (
                   <Link href={href({ minPrice: undefined, maxPrice: undefined, transmission: undefined, minSeats: undefined, fourByFour: undefined, delivery: undefined, ...NO_MORE_FILTERS })} className="inline-flex h-10 items-center rounded-[6px] bg-alpine px-4 text-[14px] font-semibold text-ivory">
                     Clear filters
                   </Link>
