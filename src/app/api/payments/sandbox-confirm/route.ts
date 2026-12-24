@@ -5,16 +5,17 @@ import { db } from "@/db";
 import { bookings, payments } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
+import { sameOrigin } from "@/lib/origin";
 import { getSandboxProvider } from "@/server/services/paymentProvider";
 import { confirmPaymentCaptured, markPaymentFailed, PaymentError } from "@/server/services/payments";
 
-// Sandbox-only simulated checkout callback. Returns 404 the instant real Razorpay
-// credentials are configured, so this path can never be reachable in a production
-// payment flow — see getPaymentProvider() in paymentProvider.ts.
+// Simulated checkout for development and previews. Returns 404 in production, and wherever real
+// Razorpay keys are set: see getSandboxProvider().
 export async function POST(request: Request) {
   const sandbox = getSandboxProvider();
   if (!sandbox) return NextResponse.json({ error: "Not available — live payment provider is configured" }, { status: 404 });
 
+  if (!sameOrigin(request)) return NextResponse.json({ error: "Not allowed" }, { status: 403 });
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 

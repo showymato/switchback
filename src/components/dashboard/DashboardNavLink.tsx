@@ -16,6 +16,16 @@ import {
   UserRound,
   Wallet,
   Heart,
+  Bell,
+  CalendarDays,
+  FileCheck2,
+  MapPin,
+  Settings,
+  Star,
+  Users,
+  Banknote,
+  ShieldCheck,
+  Inbox,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +45,16 @@ export const NAV_ICONS = {
   audit: ScrollText,
   ledger: ReceiptText,
   saved: Heart,
+  notifications: Bell,
+  calendar: CalendarDays,
+  documents: FileCheck2,
+  locations: MapPin,
+  settings: Settings,
+  reviews: Star,
+  team: Users,
+  payments: Banknote,
+  privacy: ShieldCheck,
+  requests: Inbox,
 } as const;
 
 export type NavIconName = keyof typeof NAV_ICONS;
@@ -86,7 +106,7 @@ export function DashboardNavLink({
         />
       )}
       <span className="flex-1 truncate">{label}</span>
-      <span className={cn("technical-label", isActive ? "text-white/50" : "text-foreground/30")}>
+      <span aria-hidden className={cn("technical-label", isActive ? "text-white/75" : "text-muted-foreground")}>
         {String(index + 1).padStart(2, "0")}
       </span>
     </Link>

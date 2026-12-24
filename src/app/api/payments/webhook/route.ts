@@ -1,16 +1,31 @@
-import { NextResponse } from "next/server";
 import crypto from "crypto";
-import { getPaymentProvider } from "@/server/services/paymentProvider";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getPaymentProvider, PaymentsUnavailableError } from "@/server/services/paymentProvider";
 import { confirmPaymentCaptured, markPaymentFailed, PaymentError } from "@/server/services/payments";
+import { recordProviderRefundEvent } from "@/server/services/refunds";
 
-// Real Razorpay webhook endpoint. Returns 200 even on application-level errors (after
-// logging) so Razorpay does not endlessly retry a payload we understand but can't
-// apply — but a bad or missing signature is always rejected outright.
+const eventSchema = z.object({
+  event: z.string(),
+  payload: z.object({
+    payment: z.object({ entity: z.object({ id: z.string(), order_id: z.string().nullish(), amount: z.number(), error_description: z.string().nullish() }) }).optional(),
+    refund: z.object({ entity: z.object({ id: z.string() }) }).optional(),
+  }),
+});
+
+/**
+ * Razorpay's server-to-server notices. A bad signature is refused. Notices we understand but
+ * can't apply are logged and acknowledged; unexpected errors return 500 so Razorpay retries.
+ */
 export async function POST(request: Request) {
-  const provider = getPaymentProvider();
-  if (provider.isSandbox) {
-    return NextResponse.json({ error: "Sandbox mode — use /api/payments/sandbox-confirm" }, { status: 404 });
+  let provider;
+  try {
+    provider = getPaymentProvider();
+  } catch (err) {
+    if (err instanceof PaymentsUnavailableError) return NextResponse.json({ error: "Not available" }, { status: 503 });
+    throw err;
   }
+  if (provider.isSandbox) return NextResponse.json({ error: "Not available" }, { status: 404 });
 
   const rawBody = await request.text();
   const signature = request.headers.get("x-razorpay-signature");
@@ -18,35 +33,35 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
-  const payload = JSON.parse(rawBody) as {
-    event: string;
-    payload: { payment?: { entity: { id: string; order_id: string } } };
-  };
-  const eventId =
-    request.headers.get("x-razorpay-event-id") ?? crypto.createHash("sha256").update(rawBody).digest("hex");
+  let json: unknown = null;
+  try {
+    json = JSON.parse(rawBody);
+  } catch {}
+  const parsed = eventSchema.safeParse(json);
+  // Signed by Razorpay, just not an event we use.
+  if (!parsed.success) return NextResponse.json({ received: true });
+  const { event, payload } = parsed.data;
+  const eventId = request.headers.get("x-razorpay-event-id") ?? crypto.createHash("sha256").update(rawBody).digest("hex");
+  const payment = payload.payment?.entity;
 
   try {
-    if (payload.event === "payment.captured" && payload.payload.payment) {
+    if (event === "payment.captured" && payment?.order_id) {
       await confirmPaymentCaptured({
-        providerOrderId: payload.payload.payment.entity.order_id,
-        providerPaymentId: payload.payload.payment.entity.id,
+        providerOrderId: payment.order_id,
+        providerPaymentId: payment.id,
         providerEventId: eventId,
-        rawVerifiedPayload: payload,
+        amountPaise: payment.amount,
+        // Only what we need: the full notice also carries the payer's contact and card details.
+        rawVerifiedPayload: { event, paymentId: payment.id, orderId: payment.order_id, amountPaise: payment.amount },
       });
-    } else if (payload.event === "payment.failed" && payload.payload.payment) {
-      await markPaymentFailed({
-        providerOrderId: payload.payload.payment.entity.order_id,
-        providerEventId: eventId,
-        reason: "Razorpay reported payment.failed",
-      });
+    } else if (event === "payment.failed" && payment?.order_id) {
+      await markPaymentFailed({ providerOrderId: payment.order_id, providerEventId: eventId, reason: payment.error_description?.slice(0, 300) || "The payment didn’t go through" });
+    } else if ((event === "refund.processed" || event === "refund.failed") && payload.refund) {
+      await recordProviderRefundEvent(payload.refund.entity.id, event === "refund.processed" ? "completed" : "failed", eventId);
     }
   } catch (err) {
-    if (err instanceof PaymentError) {
-      console.error("Webhook application error (acknowledged, not retried):", err.message);
-      return NextResponse.json({ received: true });
-    }
-    throw err;
+    if (!(err instanceof PaymentError)) throw err;
+    console.error("[webhook] acknowledged but not applied:", err.message);
   }
-
   return NextResponse.json({ received: true });
 }

@@ -1,8 +1,19 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { isUuid } from "@/lib/ids";
 import {
+  additionalCharges,
   adminAuditLogs,
+  bookingStatusEvents,
+  locationRequests,
+  partnerDocuments,
+  partnerLedgerEntries,
+  partnerPayouts,
+  reviews,
+  securityDeposits,
+  supportCases,
+  vehicleDocuments,
+  vehicleImages,
   bookingPriceSnapshots,
   bookings,
   disputes,
@@ -58,7 +69,21 @@ export async function getAdminDashboardMetrics() {
     })
     .from(vehicles);
 
+  const [queues] = await db
+    .select({
+      support: sql<number>`(select count(*) from ${supportCases} where status in ('open','escalated'))::int`,
+      payments: sql<number>`(select count(*) from ${payments} where review_status = 'needs_review')::int`,
+      deductions: sql<number>`(select count(*) from ${additionalCharges} where review_status = 'disputed')::int`,
+      failedRefunds: sql<number>`(select count(*) from ${refunds} where status = 'failed')::int`,
+      disputes: sql<number>`(select count(*) from ${disputes} where status in ('open','investigating'))::int`,
+      requests: sql<number>`(select count(*) from ${locationRequests} where handled_at is null)::int`,
+      deletions: sql<number>`(select count(*) from ${users} where deletion_requested_at is not null and is_active)::int`,
+      reports: sql<number>`(select count(*) from ${reviews} where reported_at is not null)::int`,
+    })
+    .from(sql`(select 1) one`);
+
   return {
+    queues,
     bookings: bookingCounts,
     gmvPaise: Number(gmvRow?.gmv ?? 0),
     commissionPaise: Number(gmvRow?.commission ?? 0),
@@ -78,8 +103,11 @@ export async function getPartnerDetailForAdmin(partnerId: string) {
   const [partner] = await db.select().from(partners).where(eq(partners.id, partnerId)).limit(1);
   if (!partner) return null;
   const [owner] = await db.select().from(users).where(eq(users.id, partner.ownerUserId)).limit(1);
-  const partnerVehicles = await db.select().from(vehicles).where(eq(vehicles.partnerId, partnerId));
-  return { partner, owner, vehicles: partnerVehicles };
+  const [partnerVehicles, documents] = await Promise.all([
+    db.select().from(vehicles).where(eq(vehicles.partnerId, partnerId)),
+    db.select().from(partnerDocuments).where(eq(partnerDocuments.partnerId, partnerId)).orderBy(desc(partnerDocuments.createdAt)),
+  ]);
+  return { partner, owner, vehicles: partnerVehicles, documents };
 }
 
 export async function listVehiclesForAdmin(statusFilter?: string) {
@@ -100,20 +128,134 @@ export async function getVehicleDetailForAdmin(vehicleId: string) {
     .innerJoin(partners, eq(vehicles.partnerId, partners.id))
     .where(eq(vehicles.id, vehicleId))
     .limit(1);
-  return row ?? null;
+  if (!row) return null;
+  const [images, documents] = await Promise.all([
+    db.select().from(vehicleImages).where(eq(vehicleImages.vehicleId, vehicleId)).orderBy(asc(vehicleImages.sortOrder)),
+    db.select().from(vehicleDocuments).where(eq(vehicleDocuments.vehicleId, vehicleId)).orderBy(desc(vehicleDocuments.createdAt)),
+  ]);
+  return { ...row, images, documents };
 }
 
-export async function listBookingsForAdmin(statusFilter?: string) {
-  const conditions = statusFilter ? [eq(bookings.status, statusFilter as BookingStatus)] : [];
+const like = (q: string) => `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+
+export async function listBookingsForAdmin(filter: { status?: BookingStatus; q?: string } = {}) {
+  const text = filter.q ? like(filter.q) : null;
   return db
     .select({ booking: bookings, vehicle: vehicles, customer: users, partner: partners })
     .from(bookings)
     .innerJoin(vehicles, eq(bookings.vehicleId, vehicles.id))
     .innerJoin(partners, eq(vehicles.partnerId, partners.id))
     .innerJoin(users, eq(bookings.customerUserId, users.id))
-    .where(conditions.length ? and(...conditions) : undefined)
+    .where(
+      and(
+        filter.status ? eq(bookings.status, filter.status) : undefined,
+        text ? or(ilike(bookings.reference, text), ilike(users.fullName, text), ilike(users.email, text), ilike(partners.businessName, text)) : undefined
+      )
+    )
     .orderBy(desc(bookings.createdAt))
     .limit(100);
+}
+
+export async function getBookingForAdmin(bookingId: string) {
+  if (!isUuid(bookingId)) return null;
+  const [row] = await db
+    .select({ booking: bookings, vehicle: vehicles, customer: users, partner: partners, price: bookingPriceSnapshots })
+    .from(bookings)
+    .innerJoin(vehicles, eq(bookings.vehicleId, vehicles.id))
+    .innerJoin(partners, eq(vehicles.partnerId, partners.id))
+    .innerJoin(users, eq(bookings.customerUserId, users.id))
+    .innerJoin(bookingPriceSnapshots, eq(bookingPriceSnapshots.bookingId, bookings.id))
+    .where(eq(bookings.id, bookingId))
+    .limit(1);
+  if (!row) return null;
+  const [events, paymentRows, refundRows] = await Promise.all([
+    db.select().from(bookingStatusEvents).where(eq(bookingStatusEvents.bookingId, bookingId)).orderBy(asc(bookingStatusEvents.createdAt)),
+    db.select().from(payments).where(eq(payments.bookingId, bookingId)).orderBy(asc(payments.createdAt)),
+    db.select().from(refunds).where(eq(refunds.bookingId, bookingId)).orderBy(asc(refunds.createdAt)),
+  ]);
+  return { ...row, events, payments: paymentRows, refunds: refundRows };
+}
+
+export async function listPaymentsForAdmin() {
+  return db
+    .select({ payment: payments, reference: bookings.reference })
+    .from(payments)
+    .innerJoin(bookings, eq(payments.bookingId, bookings.id))
+    .orderBy(sql`${payments.reviewStatus} = 'needs_review' desc nulls last`, desc(payments.createdAt))
+    .limit(100);
+}
+
+/** Deductions a customer disputed or hasn't answered, oldest first, with who and what they concern. */
+export async function listOpenDeductions() {
+  return db
+    .select({ charge: additionalCharges, reference: bookings.reference, bookingId: bookings.id, make: vehicles.make, model: vehicles.model, partnerName: partners.businessName, customerName: users.fullName, depositPaise: securityDeposits.amountPaise })
+    .from(additionalCharges)
+    .innerJoin(bookings, eq(additionalCharges.bookingId, bookings.id))
+    .innerJoin(vehicles, eq(bookings.vehicleId, vehicles.id))
+    .innerJoin(partners, eq(vehicles.partnerId, partners.id))
+    .innerJoin(users, eq(bookings.customerUserId, users.id))
+    .leftJoin(securityDeposits, eq(securityDeposits.bookingId, bookings.id))
+    .where(inArray(additionalCharges.reviewStatus, ["disputed", "alleged"]))
+    .orderBy(sql`${additionalCharges.reviewStatus} = 'disputed' desc`, asc(additionalCharges.createdAt));
+}
+
+export async function listPartnerBalances() {
+  const rows = await db
+    .select({ id: partners.id, name: partners.businessName, balancePaise: sql<string>`coalesce(sum(${partnerLedgerEntries.amountPaise}), 0)` })
+    .from(partners)
+    .leftJoin(partnerLedgerEntries, eq(partnerLedgerEntries.partnerId, partners.id))
+    .groupBy(partners.id)
+    .orderBy(desc(sql`coalesce(sum(${partnerLedgerEntries.amountPaise}), 0)`));
+  return rows.map((r) => ({ ...r, balancePaise: Number(r.balancePaise) }));
+}
+
+export async function listPayouts() {
+  return db
+    .select({ payout: partnerPayouts, partnerName: partners.businessName })
+    .from(partnerPayouts)
+    .innerJoin(partners, eq(partnerPayouts.partnerId, partners.id))
+    .orderBy(desc(partnerPayouts.createdAt))
+    .limit(50);
+}
+
+export async function listUsersForAdmin(filter: { q?: string; deletion?: boolean }) {
+  const text = filter.q ? like(filter.q) : null;
+  return db
+    .select({ id: users.id, fullName: users.fullName, email: users.email, phone: users.phone, role: users.role, isActive: users.isActive, createdAt: users.createdAt, deletionRequestedAt: users.deletionRequestedAt })
+    .from(users)
+    .where(and(filter.deletion ? isNotNull(users.deletionRequestedAt) : undefined, text ? or(ilike(users.fullName, text), ilike(users.email, text), ilike(users.phone, text)) : undefined))
+    .orderBy(desc(users.createdAt))
+    .limit(50);
+}
+
+export async function listReviewsForAdmin() {
+  return db
+    .select({ review: reviews, make: vehicles.make, model: vehicles.model, partnerName: partners.businessName, customerName: users.fullName })
+    .from(reviews)
+    .innerJoin(vehicles, eq(reviews.vehicleId, vehicles.id))
+    .innerJoin(partners, eq(vehicles.partnerId, partners.id))
+    .innerJoin(users, eq(reviews.customerUserId, users.id))
+    .orderBy(sql`${reviews.reportedAt} desc nulls last`, desc(reviews.createdAt))
+    .limit(100);
+}
+
+export async function listCasesForAdmin(open: boolean) {
+  return db
+    .select({ case: supportCases, ownerName: users.fullName, ownerRole: users.role })
+    .from(supportCases)
+    .innerJoin(users, eq(supportCases.createdByUserId, users.id))
+    .where(open ? sql`${supportCases.status} not in ('resolved','closed')` : inArray(supportCases.status, ["resolved", "closed"]))
+    .orderBy(sql`${supportCases.status} = 'escalated' desc`, desc(supportCases.priority), asc(supportCases.updatedAt))
+    .limit(100);
+}
+
+export async function listAdmins() {
+  const rows = await db.select({ id: users.id, fullName: users.fullName }).from(users).where(and(inArray(users.role, ["admin", "super_admin"]), eq(users.isActive, true)));
+  return rows.map((r) => ({ value: r.id, label: r.fullName }));
+}
+
+export async function listLocationRequests(handled: boolean) {
+  return db.select().from(locationRequests).where(handled ? isNotNull(locationRequests.handledAt) : isNull(locationRequests.handledAt)).orderBy(desc(locationRequests.createdAt)).limit(200);
 }
 
 export async function listPendingRefundsForAdmin() {
@@ -122,8 +264,8 @@ export async function listPendingRefundsForAdmin() {
     .from(refunds)
     .innerJoin(bookings, eq(refunds.bookingId, bookings.id))
     .innerJoin(vehicles, eq(bookings.vehicleId, vehicles.id))
-    .where(inArray(refunds.status, ["requested", "approved", "processing"]))
-    .orderBy(desc(refunds.createdAt));
+    .where(inArray(refunds.status, ["failed", "requested", "approved", "processing"]))
+    .orderBy(sql`${refunds.status} = 'failed' desc`, asc(refunds.createdAt));
 }
 
 export async function listOpenDisputesForAdmin() {

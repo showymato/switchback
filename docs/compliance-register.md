@@ -1,3 +1,5 @@
+> Kept for history. See [LEGAL_REVIEW.md](LEGAL_REVIEW.md) for the current state.
+
 # Compliance register
 
 Tracks what is confirmed, what is assumed, and what still needs a qualified professional

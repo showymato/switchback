@@ -7,21 +7,20 @@ export default function AboutPage() {
   return (
     <StaticPage title="About GOibex">
       <p>
-        GOibex is a booking marketplace for vehicle rentals across Himachal Pradesh — motorcycles,
-        scooters, self-drive cars, and self-drive SUVs. We don&apos;t own or operate any vehicles ourselves; every
+        GOibex is a booking marketplace for vehicle rentals in Himachal Pradesh: motorcycles,
+        scooters, self-drive cars and SUVs. We don&apos;t own or operate any vehicles ourselves; every
         listing belongs to an independent, verified rental partner. GOibex provides the booking, payment,
         availability, and dispute-handling layer that connects travellers with those partners.
       </p>
       <p>
-        We started in Manali and now accept rental partners from every district of Himachal Pradesh, from Shimla and
-        Dharamshala to Spiti and Kinnaur. A town opens once a partner there passes our review, and each town shows
-        exactly how many vehicles are ready to book.
+        We are starting in Manali and take applications from rental businesses anywhere in Himachal Pradesh. A town
+        opens once a partner there passes our review, and search shows how many vehicles each town has today.
       </p>
       <h2>What we optimise for</h2>
       <ul>
         <li>Prices and terms that don&apos;t change between the listing and the receipt.</li>
-        <li>A real server-side booking system — no double-booked vehicles, no bookings marked &quot;paid&quot; on a hunch.</li>
-        <li>A documented process when something goes wrong, not just a contact form.</li>
+        <li>One calendar per vehicle, so the same dates can&apos;t be sold twice.</li>
+        <li>Photos and readings at pickup and return, so a disagreement starts from the same facts.</li>
       </ul>
     </StaticPage>
   );

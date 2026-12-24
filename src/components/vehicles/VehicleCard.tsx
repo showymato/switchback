@@ -1,22 +1,26 @@
 import { ViewTransition } from "react";
 import Link from "next/link";
-import { BadgeCheck, MapPin } from "lucide-react";
-import { VehicleImage } from "./VehicleImage";
+import { BadgeCheck, MapPin, Star } from "lucide-react";
 import { SaveButton } from "@/components/garage/SaveButton";
 import { formatPaise, titleCase } from "@/lib/format";
 import { formatKm } from "@/lib/geo";
 import { formatDuration, type SearchState } from "@/lib/search";
 import { cn } from "@/lib/utils";
 import { placeLabel } from "@/lib/himachal";
-import type { PartnerStatus, Vehicle, VehicleCategory } from "@/db/schema";
+import type { PartnerStatus, VehicleCategory } from "@/db/schema";
+import type { PublicVehicle } from "@/server/queries/vehicles";
+import { CardPhotos } from "./CardPhotos";
 
 export interface VehicleCardData {
-  vehicle: Vehicle;
+  vehicle: PublicVehicle;
   partnerName: string;
   partnerStatus: PartnerStatus;
   pickupTown: string | null;
   pickupArea: string | null;
-  images: { fileKey: string }[];
+  images: { fileKey: string; thumbKey?: string | null }[];
+  /** Sample listing. Never shown on the live site. */
+  isDemo?: boolean;
+  rating?: { average: number; count: number } | null;
   distanceKm?: number | null;
   fourByFour?: boolean;
   availabilityChecked?: boolean;
@@ -81,12 +85,7 @@ export function VehicleCard({
             active ? "ring-2 ring-expedition" : "ring-asphalt/[0.06]"
           )}
         >
-          <VehicleImage
-            fileKey={images[0]?.fileKey}
-            category={vehicle.category as VehicleCategory}
-            priority={priority}
-            className="h-full w-full object-cover transition-transform duration-[900ms] ease-[var(--ease-out)] group-hover:scale-[1.04]"
-          />
+          <CardPhotos images={images.slice(0, 6)} category={vehicle.category as VehicleCategory} priority={priority} name={`${vehicle.make} ${vehicle.model}`} />
           <div className="absolute left-3 top-3 flex gap-1.5">
             <span className="rounded-[4px] bg-ivory/95 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-asphalt">
               {CATEGORY_TAG[vehicle.category as VehicleCategory]}
@@ -95,6 +94,9 @@ export function VehicleCard({
               <span className="rounded-[4px] bg-alpine px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-ivory">
                 4×4
               </span>
+            )}
+            {data.isDemo && (
+              <span className="rounded-[4px] bg-expedition px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-asphalt">Demo listing</span>
             )}
           </div>
           <SaveButton slug={vehicle.slug} name={`${vehicle.make} ${vehicle.model}`} className="absolute right-3 top-3" />
@@ -116,6 +118,11 @@ export function VehicleCard({
               {vehicle.make} {vehicle.model}
             </Link>
           </h3>
+          {data.rating && (
+            <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[13px]" aria-label={`Rated ${data.rating.average.toFixed(1)} out of 5 from ${data.rating.count} reviews`}>
+              <Star className="size-3.5 fill-expedition text-expedition" aria-hidden /> {data.rating.average.toFixed(1)} ({data.rating.count})
+            </span>
+          )}
           {vehicle.year && <span className="shrink-0 font-mono text-[11.5px] text-olive-ink tabular">{vehicle.year}</span>}
         </div>
 
@@ -142,6 +149,16 @@ export function VehicleCard({
             {specs.join("  ·  ")}
           </p>
         )}
+
+        <p className="mt-2 text-[12.5px] text-olive-ink">
+          {[
+            vehicle.includedKmPerDay == null ? "No km limit" : `${vehicle.includedKmPerDay} km a day included`,
+            vehicle.pickupMethods.includes("hotel_delivery") && (vehicle.deliveryChargePaise > 0 ? `delivery ${formatPaise(vehicle.deliveryChargePaise)}` : "free delivery"),
+            "free cancellation up to 24 h before",
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        </p>
 
         <div className="mt-3.5 flex items-end justify-between gap-3 border-t border-asphalt/10 pt-3">
           <div>

@@ -68,7 +68,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
                 {items.map((r) => (
                   <th key={r.vehicle.id} scope="col" className="px-3 pb-6 align-top font-normal">
                     <div className="aspect-[16/10] max-w-[360px] overflow-hidden rounded-[8px] bg-ivory-deep">
-                      <VehicleImage fileKey={r.images[0]?.fileKey} category={r.vehicle.category as VehicleCategory} caption={false} className="h-full w-full object-cover" />
+                      <VehicleImage fileKey={r.images[0]?.fileKey} thumbKey={r.images[0]?.thumbKey} category={r.vehicle.category as VehicleCategory} caption={false} className="h-full w-full object-cover" />
                     </div>
                     <p className="mt-3 font-mono text-[10.5px] uppercase tracking-[0.14em] text-olive-ink">
                       {CATEGORY_LABEL[r.vehicle.category as VehicleCategory].one}

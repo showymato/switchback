@@ -4,6 +4,7 @@ import { VehicleResultsPage, type SearchParams } from "@/components/vehicles/Veh
 export const metadata: Metadata = {
   title: "Motorcycle rentals in Himachal",
   description: "Browse verified motorcycle rentals in Himachal with transparent pricing and refundable deposits.",
+  alternates: { canonical: "/motorcycles" },
 };
 
 export default function MotorcyclesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {

@@ -1,10 +1,24 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState, useState } from "react";
+import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { startCheckoutAction } from "@/server/actions/booking";
 import type { ActionResult } from "@/server/actions/auth";
 import { cn } from "@/lib/utils";
+
+/** The same list the server records: CHECKOUT_POLICIES. */
+const POLICY_LINKS = [
+  ["/terms", "terms"],
+  ["/rental-agreement", "rental agreement"],
+  ["/cancellation-policy", "cancellation"],
+  ["/refund-policy", "refund"],
+  ["/security-deposit-policy", "deposit"],
+  ["/vehicle-damage-policy", "damage"],
+  ["/late-return-policy", "late return"],
+  ["/fuel-and-mileage-policy", "fuel and mileage"],
+  ["/privacy", "privacy"],
+] as const;
 
 const initialState: ActionResult<{ bookingId: string }> | null = null;
 
@@ -50,6 +64,9 @@ export function BookingForm({
   defaultStartsAt,
   defaultEndsAt,
   defaultDriverName,
+  defaultDriverPhone,
+  defaultLicence,
+  minDate,
 }: {
   vehicleSlug: string;
   minRentalHours: number;
@@ -57,8 +74,13 @@ export function BookingForm({
   defaultStartsAt?: string;
   defaultEndsAt?: string;
   defaultDriverName?: string;
+  defaultDriverPhone?: string;
+  defaultLicence?: string;
+  /** Now, in IST, so the picker can't offer the past. */
+  minDate: string;
 }) {
   const [state, formAction, pending] = useActionState(startCheckoutAction, initialState);
+  const [method, setMethod] = useState("partner_counter");
   const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
   const aria = (name: string, hint = false) => ({
     "aria-invalid": errors[name] ? true : undefined,
@@ -66,7 +88,16 @@ export function BookingForm({
   });
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form
+      action={formAction}
+      onSubmit={(e) => {
+        // Keeps what was typed if something needs fixing; React would clear the form otherwise.
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => formAction(data));
+      }}
+      className="space-y-4"
+    >
       <input type="hidden" name="vehicleSlug" value={vehicleSlug} />
 
       {state && !state.ok && (
@@ -77,21 +108,26 @@ export function BookingForm({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
         <Field id="startsAt" label="Pickup" error={errors.startsAt}>
-          <input id="startsAt" name="startsAt" type="datetime-local" required defaultValue={defaultStartsAt} className={inputClass} {...aria("startsAt")} />
+          <input id="startsAt" name="startsAt" type="datetime-local" min={minDate} required defaultValue={defaultStartsAt} className={inputClass} {...aria("startsAt")} />
         </Field>
         <Field id="endsAt" label="Return" error={errors.endsAt}>
-          <input id="endsAt" name="endsAt" type="datetime-local" required defaultValue={defaultEndsAt} className={inputClass} {...aria("endsAt")} />
+          <input id="endsAt" name="endsAt" type="datetime-local" min={minDate} required defaultValue={defaultEndsAt} className={inputClass} {...aria("endsAt")} />
         </Field>
       </div>
       <p className="-mt-2 text-[12.5px] text-olive-ink">Times are Indian time (IST). Minimum rental {minRentalHours} hours.</p>
 
       <Field id="pickupMethod" label="How you'll collect it" error={errors.pickupMethod}>
-        <select id="pickupMethod" name="pickupMethod" defaultValue="partner_counter" className={cn(inputClass, "pr-8")}>
+        <select id="pickupMethod" name="pickupMethod" value={method} onChange={(e) => setMethod(e.target.value)} className={cn(inputClass, "pr-8")}>
           <option value="partner_counter">At the partner&apos;s counter</option>
           {deliveryAvailable && <option value="hotel_delivery">Delivered to my hotel (extra)</option>}
           {deliveryAvailable && <option value="airport_pickup">Airport pickup (extra)</option>}
         </select>
       </Field>
+      {method !== "partner_counter" && (
+        <Field id="deliveryAddress" label={method === "hotel_delivery" ? "Hotel name and address" : "Airport and flight"} error={errors.deliveryAddress}>
+          <input id="deliveryAddress" name="deliveryAddress" required minLength={8} maxLength={400} className={inputClass} {...aria("deliveryAddress")} />
+        </Field>
+      )}
 
       <fieldset className="space-y-3 border-t border-asphalt/10 pt-4">
         <legend className="mb-3 text-[14px] font-semibold text-asphalt">Who&apos;s driving</legend>
@@ -99,12 +135,27 @@ export function BookingForm({
           <input id="driverFullName" name="driverFullName" required autoComplete="name" defaultValue={defaultDriverName} className={inputClass} {...aria("driverFullName")} />
         </Field>
         <Field id="driverPhone" label="Phone" error={errors.driverPhone} hint="The partner may call about pickup.">
-          <input id="driverPhone" name="driverPhone" type="tel" required autoComplete="tel" inputMode="tel" className={inputClass} {...aria("driverPhone", true)} />
+          <input id="driverPhone" name="driverPhone" type="tel" required autoComplete="tel" inputMode="tel" defaultValue={defaultDriverPhone} className={inputClass} {...aria("driverPhone", true)} />
         </Field>
         <Field id="driverLicenceNumber" label="Driving licence number" error={errors.driverLicenceNumber} hint="Checked against the original at pickup.">
-          <input id="driverLicenceNumber" name="driverLicenceNumber" required autoComplete="off" className={inputClass} {...aria("driverLicenceNumber", true)} />
+          <input id="driverLicenceNumber" name="driverLicenceNumber" required autoComplete="off" defaultValue={defaultLicence} className={inputClass} {...aria("driverLicenceNumber", true)} />
         </Field>
       </fieldset>
+
+      <div>
+        <label htmlFor="acceptTerms" className="flex cursor-pointer items-start gap-3 text-[13.5px] leading-relaxed text-asphalt">
+          <input id="acceptTerms" name="acceptTerms" type="checkbox" className="mt-0.5 size-5 shrink-0 accent-alpine" {...aria("acceptTerms")} />
+          <span>
+            I have read and accept the {POLICY_LINKS.map(([href, label], i) => (
+              <span key={href}>
+                {i > 0 && (i === POLICY_LINKS.length - 1 ? " and " : ", ")}
+                <Link href={href} target="_blank" className="underline">{label}</Link>
+              </span>
+            ))}{" "}policies. The driver holds a valid licence for this vehicle.
+          </span>
+        </label>
+        {errors.acceptTerms && <p id="acceptTerms-error" className="mt-1 text-[12.5px] text-expedition-ink">{errors.acceptTerms}</p>}
+      </div>
 
       <button
         type="submit"
@@ -116,11 +167,11 @@ export function BookingForm({
             <Loader2 className="size-4 animate-spin" aria-hidden /> Checking availability…
           </>
         ) : (
-          "Reserve · pay on next step"
+          "Reserve, then pay"
         )}
       </button>
       <p className="text-center text-[12.5px] text-olive-ink">
-        Nothing is charged yet. We hold the vehicle for 15 minutes while you review the total and pay.
+        Nothing is charged yet. We hold the vehicle for a short time while you review the total and pay.
       </p>
     </form>
   );

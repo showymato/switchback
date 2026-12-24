@@ -8,8 +8,8 @@ export const metadata: Metadata = { title: "List your fleet" };
 const BENEFITS = [
   "Reach travellers already searching for verified rentals in Himachal",
   "Manage vehicles, availability and pricing from one dashboard",
-  "Server-side double-booking prevention — no overlapping reservations",
-  "Transparent commission, with a running ledger you can audit",
+  "One calendar per vehicle, including bookings you take offline, so dates never overlap",
+  "Commission shown on every booking, with statements you can download",
 ];
 
 export default function PartnerLandingPage() {
@@ -33,12 +33,12 @@ export default function PartnerLandingPage() {
       <div className="mt-8 rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">
         <p className="font-medium text-foreground">Before you apply</p>
         <p className="mt-1">
-          You&apos;ll need your business details and, once approved, you&apos;ll be asked to submit vehicle registration,
-          insurance and permit documents per vehicle before it can be published. See{" "}
-          <Link href="/rental-requirements" className="underline">
-            rental requirements
+          Have your business registration and rental licence ready. Each vehicle then needs its registration certificate,
+          insurance and photos of the actual vehicle before it can go live. Read the{" "}
+          <Link href="/partner-terms" className="underline">
+            partner terms
           </Link>{" "}
-          for the kind of documentation we review.
+          first.
         </p>
       </div>
 

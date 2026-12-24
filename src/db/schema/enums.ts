@@ -16,6 +16,7 @@ export const partnerStatusEnum = pgEnum("partner_status", [
   "approved",
   "rejected",
   "suspended",
+  "changes_required",
 ]);
 export type PartnerStatus = (typeof partnerStatusEnum.enumValues)[number];
 
@@ -36,6 +37,7 @@ export const vehicleStatusEnum = pgEnum("vehicle_status", [
   "rejected",
   "suspended",
   "maintenance",
+  "archived",
 ]);
 export type VehicleStatus = (typeof vehicleStatusEnum.enumValues)[number];
 
@@ -77,6 +79,7 @@ export const bookingStatusEnum = pgEnum("booking_status", [
   "refunded",
   "disputed",
   "expired",
+  "no_show",
 ]);
 export type BookingStatus = (typeof bookingStatusEnum.enumValues)[number];
 
@@ -97,6 +100,7 @@ export const paymentEventTypeEnum = pgEnum("payment_event_type", [
   "refund_initiated",
   "refund_processed",
   "webhook_received",
+  "refund_failed",
 ]);
 
 export const refundStatusEnum = pgEnum("refund_status", [
@@ -105,6 +109,7 @@ export const refundStatusEnum = pgEnum("refund_status", [
   "processing",
   "completed",
   "rejected",
+  "failed",
 ]);
 
 export const payoutStatusEnum = pgEnum("payout_status", [
@@ -120,6 +125,7 @@ export const ledgerEntryTypeEnum = pgEnum("ledger_entry_type", [
   "refund_debit",
   "adjustment",
   "payout_debit",
+  "deduction_credit",
 ]);
 
 export const supportCategoryEnum = pgEnum("support_category", [
@@ -132,6 +138,11 @@ export const supportCategoryEnum = pgEnum("support_category", [
   "eligibility_question",
   "complaint",
   "other",
+  "deposit_issue",
+  "pickup_issue",
+  "cancellation",
+  "document_verification",
+  "privacy_request",
 ]);
 
 export const supportPriorityEnum = pgEnum("support_priority", ["low", "normal", "high", "urgent"]);
@@ -142,6 +153,8 @@ export const supportStatusEnum = pgEnum("support_status", [
   "waiting_on_customer",
   "resolved",
   "closed",
+  "waiting_on_partner",
+  "escalated",
 ]);
 
 export const disputeStatusEnum = pgEnum("dispute_status", [

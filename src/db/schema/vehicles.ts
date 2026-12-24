@@ -48,6 +48,14 @@ export const vehicles = pgTable("vehicles", {
   extraKmRatePaise: integer("extra_km_rate_paise"),
   deliveryChargePaise: integer("delivery_charge_paise").notNull().default(0),
 
+  /** Null means the partner has not set a rule; the UI then says so rather than guessing. */
+  minDriverAge: integer("min_driver_age"),
+  minLicenceYears: integer("min_licence_years"),
+  fuelPolicy: text("fuel_policy"),
+  lateFeePerHourPaise: integer("late_fee_per_hour_paise"),
+  usageRestrictions: text("usage_restrictions"),
+  luggage: text("luggage"),
+
   minRentalHours: integer("min_rental_hours").notNull().default(24),
   description: text("description"),
   features: jsonb("features").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
@@ -76,6 +84,10 @@ export const vehicleImages = pgTable("vehicle_images", {
     .notNull()
     .references(() => vehicles.id, { onDelete: "cascade" }),
   fileKey: text("file_key").notNull(),
+  /** Small variant for cards. Null for images added before uploads existed. */
+  thumbKey: text("thumb_key"),
+  width: integer("width"),
+  height: integer("height"),
   altText: text("alt_text"),
   sortOrder: integer("sort_order").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -106,6 +118,7 @@ export const availabilityBlocks = pgTable("availability_blocks", {
     .references(() => vehicles.id, { onDelete: "cascade" }),
   startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
   endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  kind: text("kind").$type<"maintenance" | "offline_booking" | "other">().notNull().default("maintenance"),
   reason: text("reason").notNull().default("maintenance"),
   createdByUserId: uuid("created_by_user_id").references(() => users.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

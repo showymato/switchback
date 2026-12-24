@@ -28,6 +28,8 @@ export const partners = pgTable("partners", {
   approvedByUserId: uuid("approved_by_user_id").references(() => users.id),
   suspendedAt: timestamp("suspended_at", { withTimezone: true }),
   suspensionReason: text("suspension_reason"),
+  /** Seeded demo business. Its listings are labelled, and can never be booked in production. */
+  isDemo: boolean("is_demo").notNull().default(false),
   policyAgreedAt: timestamp("policy_agreed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -35,6 +37,8 @@ export const partners = pgTable("partners", {
 
 export type Partner = typeof partners.$inferSelect;
 export type NewPartner = typeof partners.$inferInsert;
+
+export type StaffRole = "manager" | "counter" | "finance";
 
 export const partnerMembers = pgTable("partner_members", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -45,6 +49,7 @@ export const partnerMembers = pgTable("partner_members", {
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   title: text("title"),
+  staffRole: text("staff_role").$type<StaffRole>().notNull().default("counter"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -80,6 +85,7 @@ export const pickupLocations = pgTable("pickup_locations", {
   longitude: text("longitude"),
   openingTime: text("opening_time").notNull().default("08:00"),
   closingTime: text("closing_time").notNull().default("20:00"),
+  pickupInstructions: text("pickup_instructions"),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

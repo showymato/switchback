@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { isProduction } from "@/lib/env";
 
 export interface CreatedOrder {
   orderId: string;
@@ -7,7 +8,24 @@ export interface CreatedOrder {
   isSandbox: boolean;
 }
 
+/** What the provider itself says happened, as opposed to what a browser or our own rows claim. */
+export interface ProviderPayment {
+  paymentId: string;
+  orderId: string;
+  amountPaise: number;
+  status: "captured" | "failed" | "pending";
+}
+
+export interface ProviderRefund {
+  providerRefundId: string;
+  status: "completed" | "processing" | "failed";
+}
+
 export interface PaymentProvider {
+  listOrderPayments(orderId: string): Promise<ProviderPayment[]>;
+  /** Safe to repeat with the same key: a retry can never pay twice. */
+  refund(input: { paymentId: string; amountPaise: number; idempotencyKey: string }): Promise<ProviderRefund>;
+  getRefund(paymentId: string, providerRefundId: string): Promise<ProviderRefund>;
   readonly isSandbox: boolean;
   createOrder(input: { amountPaise: number; receipt: string }): Promise<CreatedOrder>;
   verifyCheckoutSignature(input: { orderId: string; paymentId: string; signature: string }): boolean;
@@ -47,15 +65,57 @@ class RazorpayProvider implements PaymentProvider {
   }
 
   async createOrder(input: { amountPaise: number; receipt: string }): Promise<CreatedOrder> {
-    // Lazy import: keeps the Razorpay SDK out of the bundle when running in sandbox mode.
-    const Razorpay = (await import("razorpay")).default;
-    const client = new Razorpay({ key_id: this.keyId, key_secret: this.keySecret });
-    const order = await client.orders.create({
-      amount: input.amountPaise,
-      currency: "INR",
-      receipt: input.receipt,
+    const order = await this.call<{ id: string }>("/orders", {
+      body: { amount: input.amountPaise, currency: "INR", receipt: input.receipt },
     });
     return { orderId: order.id, amountPaise: input.amountPaise, currency: "INR", isSandbox: false };
+  }
+
+  private async call<T>(path: string, init?: { body: unknown; idempotencyKey?: string }): Promise<T> {
+    const res = await fetch(`https://api.razorpay.com/v1${path}`, {
+      method: init ? "POST" : "GET",
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${this.keyId}:${this.keySecret}`).toString("base64")}`,
+        ...(init ? { "Content-Type": "application/json" } : {}),
+        ...(init?.idempotencyKey ? { "X-Refund-Idempotency": init.idempotencyKey } : {}),
+      },
+      body: init ? JSON.stringify(init.body) : undefined,
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    });
+    const json = (await res.json().catch(() => null)) as (T & { error?: { description?: string } }) | null;
+    if (!res.ok || !json) throw new Error(json?.error?.description ?? `Razorpay answered ${res.status}`);
+    return json;
+  }
+
+  async listOrderPayments(orderId: string): Promise<ProviderPayment[]> {
+    const { items } = await this.call<{ items: { id: string; order_id: string; amount: number; status: string }[] }>(
+      `/orders/${encodeURIComponent(orderId)}/payments`
+    );
+    return items.map((p) => ({
+      paymentId: p.id,
+      orderId: p.order_id,
+      amountPaise: p.amount,
+      // A refunded payment was captured first; "authorized" money has not been taken yet.
+      status: p.status === "captured" || p.status === "refunded" ? "captured" : p.status === "failed" ? "failed" : "pending",
+    }));
+  }
+
+  private toRefund(r: { id: string; status: string }): ProviderRefund {
+    return { providerRefundId: r.id, status: r.status === "processed" ? "completed" : r.status === "failed" ? "failed" : "processing" };
+  }
+
+  async refund(input: { paymentId: string; amountPaise: number; idempotencyKey: string }) {
+    return this.toRefund(
+      await this.call(`/payments/${encodeURIComponent(input.paymentId)}/refund`, {
+        body: { amount: input.amountPaise, speed: "normal", notes: { goibex_refund_id: input.idempotencyKey.slice(0, 36) } },
+        idempotencyKey: input.idempotencyKey,
+      })
+    );
+  }
+
+  async getRefund(paymentId: string, providerRefundId: string) {
+    return this.toRefund(await this.call(`/payments/${encodeURIComponent(paymentId)}/refunds/${encodeURIComponent(providerRefundId)}`));
   }
 
   verifyCheckoutSignature(input: { orderId: string; paymentId: string; signature: string }): boolean {
@@ -87,16 +147,34 @@ class SandboxProvider implements PaymentProvider {
 
   verifyCheckoutSignature(input: { orderId: string; paymentId: string; signature: string }): boolean {
     const expected = hmacHex(this.secret, `${input.orderId}|${input.paymentId}`);
-    return expected === input.signature;
+    return signaturesMatch(expected, input.signature);
+  }
+
+  async listOrderPayments(): Promise<ProviderPayment[]> {
+    return [];
+  }
+
+  async refund(input: { paymentId: string; amountPaise: number; idempotencyKey: string }): Promise<ProviderRefund> {
+    return { providerRefundId: `sandbox_refund_${input.idempotencyKey}`, status: "completed" };
+  }
+
+  async getRefund(_paymentId: string, providerRefundId: string): Promise<ProviderRefund> {
+    return { providerRefundId, status: "completed" };
   }
 
   verifyWebhookSignature(input: { rawBody: string; signature: string }): boolean {
     const expected = hmacHex(this.secret, input.rawBody);
-    return expected === input.signature;
+    return signaturesMatch(expected, input.signature);
   }
 
   signCheckout(orderId: string, paymentId: string) {
     return hmacHex(this.secret, `${orderId}|${paymentId}`);
+  }
+}
+
+export class PaymentsUnavailableError extends Error {
+  constructor() {
+    super("Online payment isn’t available yet.");
   }
 }
 
@@ -111,12 +189,15 @@ export function getPaymentProvider(): PaymentProvider {
   if (keyId && keySecret && webhookSecret) {
     cached = new RazorpayProvider(keyId, keySecret, webhookSecret);
   } else {
+    // A simulated payment must never confirm a booking on the live site.
+    if (isProduction()) throw new PaymentsUnavailableError();
     cached = new SandboxProvider();
   }
   return cached;
 }
 
 export function getSandboxProvider(): SandboxProvider | null {
+  if (isProduction()) return null;
   const provider = getPaymentProvider();
   return provider instanceof SandboxProvider ? provider : null;
 }

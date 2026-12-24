@@ -117,14 +117,17 @@ export function DashboardChrome({
           <Brand portal={portal} />
           <div className="mt-6 h-[9px] rounded-t-[4px] border border-b-0 border-foreground/12" />
           <div className="technical-label mb-3 mt-1 text-muted-foreground">Navigate</div>
-          <NavList items={navItems} />
-          <div className="mt-auto space-y-3">
+          {/* The padding keeps the active marker, which sits outside the links, from being cut off. */}
+          <div className="-ml-5 min-h-0 flex-1 overflow-y-auto pl-5">
+            <NavList items={navItems} />
+          </div>
+          <div className="mt-3 space-y-3">
             <Link
               href="/vehicles"
               className="grain group flex items-center justify-between rounded-[4px] bg-orange px-4 py-3 text-sm text-asphalt transition-colors hover:bg-[#f07a4a]"
             >
               <span>
-                <span className="technical-label block text-asphalt/70">GOibex</span>
+                <span className="technical-label block text-asphalt">GOibex</span>
                 Browse vehicles
               </span>
               <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />

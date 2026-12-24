@@ -1,14 +1,11 @@
 import { config } from "dotenv";
-config({ path: ".env.local" });
+// Doesn't override what is already set, so DATABASE_URL=... npm run db:seed picks the target.
+config({ path: ".env.local", quiet: true });
 
-import { Pool, neonConfig } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-serverless";
 import { eq } from "drizzle-orm";
-import ws from "ws";
 import bcrypt from "bcryptjs";
+import { connect } from "./client";
 import * as schema from "./schema";
-
-neonConfig.webSocketConstructor = ws;
 
 function requiredPassword(name: string): string {
   const value = process.env[name];
@@ -17,12 +14,14 @@ function requiredPassword(name: string): string {
 }
 
 async function main() {
+  const { db, local, end } = connect();
+  // Demo businesses belong in development. A remote database needs a deliberate yes.
+  if (!local && process.env.ALLOW_REMOTE_SEED !== "yes") {
+    throw new Error("DATABASE_URL points at a remote database. Set ALLOW_REMOTE_SEED=yes only if it is a development branch.");
+  }
   // No fallback passwords: this repo is public, so a default here would be a published login.
   const adminPasswordHash = await bcrypt.hash(requiredPassword("ADMIN_BOOTSTRAP_PASSWORD"), 12);
   const passwordHash = await bcrypt.hash(requiredPassword("DEMO_ACCOUNT_PASSWORD"), 12);
-
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-  const db = drizzle(pool, { schema });
 
   console.log("Seeding admin user...");
   const adminEmail = process.env.ADMIN_BOOTSTRAP_EMAIL || "admin@switchback.test";
@@ -31,7 +30,7 @@ async function main() {
     .values({
       email: adminEmail,
       passwordHash: adminPasswordHash,
-      fullName: "Switchback Admin",
+      fullName: "GOibex Admin",
       role: "super_admin",
       phone: "+919800000001",
       emailVerifiedAt: new Date(),
@@ -63,7 +62,7 @@ async function main() {
       ownerName: "Tenzin Dorje",
       businessName: "Ridgeline Rentals",
       commissionBps: 1500,
-      locationName: "Ridgeline Counter — Old Manali",
+      locationName: "Ridgeline Counter",
       area: "Old Manali",
       // Approximate demo pin near the Old Manali bridge.
       latitude: "32.2554",
@@ -74,7 +73,7 @@ async function main() {
       ownerName: "Karan Thakur",
       businessName: "High Pass Motors",
       commissionBps: 1500,
-      locationName: "High Pass Counter — Mall Road",
+      locationName: "High Pass Counter",
       area: "Mall Road",
       // Approximate demo pin on Mall Road, Manali.
       latitude: "32.2433",
@@ -119,10 +118,8 @@ async function main() {
           addressLine1: seed.area,
           city: "Manali",
           state: "Himachal Pradesh",
-          gstin: "02ABCDE1234F1Z5",
-          panNumber: "ABCDE1234F",
-          rentalSchemeLicenceNumber: "HP-RMS-0000",
           commissionBps: seed.commissionBps,
+          isDemo: true,
           status: "approved",
           approvedAt: new Date(),
           approvedByUserId: admin?.id,
@@ -305,6 +302,11 @@ async function main() {
       description: v.description,
       features: v.features,
       eligibilityRequirements: v.eligibilityRequirements,
+      minDriverAge: v.category === "suv" ? 23 : v.category === "scooter" ? 18 : 21,
+      minLicenceYears: v.category === "suv" ? 2 : v.category === "scooter" ? undefined : 1,
+      fuelPolicy: "Return it with the same fuel level as at pickup.",
+      lateFeePerHourPaise: Math.round(v.dailyRatePaise / 1000) * 100,
+      usageRestrictions: "Paved roads only unless the partner agrees otherwise. Permits are the driver’s responsibility.",
       status: "published",
       isListed: true,
       publishedAt: new Date(),
@@ -313,7 +315,7 @@ async function main() {
   }
 
   console.log("Seed complete.");
-  await pool.end();
+  await end();
 }
 
 

@@ -30,6 +30,7 @@ export const bookings = pgTable("bookings", {
   cancellationReason: text("cancellation_reason"),
   cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
   cancelledByUserId: uuid("cancelled_by_user_id").references(() => users.id),
+  deliveryAddress: text("delivery_address"),
   internalNotes: text("internal_notes"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -77,8 +78,19 @@ export const bookingPriceSnapshots = pgTable("booking_price_snapshots", {
     partialRefundPercent: number;
     partialRefundCutoffHours: number;
   }>().notNull(),
+  /** Rules in force for this booking, frozen like the price. */
+  rentalTerms: jsonb("rental_terms").$type<RentalTerms>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export interface RentalTerms {
+  minDriverAge: number | null;
+  minLicenceYears: number | null;
+  fuelPolicy: string | null;
+  lateFeePerHourPaise: number | null;
+  usageRestrictions: string | null;
+  eligibility: string[];
+}
 
 export type BookingPriceSnapshot = typeof bookingPriceSnapshots.$inferSelect;
 export type NewBookingPriceSnapshot = typeof bookingPriceSnapshots.$inferInsert;

@@ -24,6 +24,9 @@ export const payments = pgTable("payments", {
   currency: text("currency").notNull().default("INR"),
   isSandbox: boolean("is_sandbox").notNull().default(true),
   failureReason: text("failure_reason"),
+  /** Set when money and booking disagree (paid too late, paid twice, wrong amount) and a person must look. */
+  reviewStatus: text("review_status").$type<"needs_review" | "resolved">(),
+  reviewNote: text("review_note"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -42,6 +45,8 @@ export const paymentEvents = pgTable("payment_events", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export type RefundKind = "cancellation" | "deposit" | "dispute" | "payment_mismatch";
+
 export const refunds = pgTable("refunds", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
   bookingId: uuid("booking_id")
@@ -51,7 +56,11 @@ export const refunds = pgTable("refunds", {
     .notNull()
     .references(() => payments.id, { onDelete: "restrict" }),
   amountPaise: integer("amount_paise").notNull(),
+  kind: text("kind").$type<RefundKind>().notNull().default("cancellation"),
   reason: text("reason").notNull(),
+  failureReason: text("failure_reason"),
+  attempts: integer("attempts").notNull().default(0),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
   status: refundStatusEnum("status").notNull().default("requested"),
   providerRefundId: text("provider_refund_id"),
   requestedByUserId: uuid("requested_by_user_id").references(() => users.id),
@@ -84,6 +93,8 @@ export const partnerPayouts = pgTable("partner_payouts", {
   amountPaise: integer("amount_paise").notNull(),
   status: payoutStatusEnum("status").notNull().default("pending"),
   providerPayoutId: text("provider_payout_id"),
+  reference: text("reference"),
+  createdByUserId: uuid("created_by_user_id").references(() => users.id),
   processedAt: timestamp("processed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

@@ -17,9 +17,9 @@ export default function HelpPage() {
           </AccordionContent>
         </AccordionItem>
         <AccordionItem value="payment-pending">
-          <AccordionTrigger>My payment says pending / failed — what now?</AccordionTrigger>
+          <AccordionTrigger>My payment says pending or failed. What now?</AccordionTrigger>
           <AccordionContent>
-            Open the booking from your account — if the hold hasn&apos;t expired, you can retry payment from the same
+            Open the booking from your account. If the hold hasn&apos;t expired, you can retry payment from the same
             checkout page. If the hold expired, you&apos;ll need to search again for the same dates.
           </AccordionContent>
         </AccordionItem>
@@ -31,10 +31,17 @@ export default function HelpPage() {
           </AccordionContent>
         </AccordionItem>
         <AccordionItem value="dispute">
-          <AccordionTrigger>I disagree with an additional charge — what do I do?</AccordionTrigger>
+          <AccordionTrigger>I disagree with an additional charge. What do I do?</AccordionTrigger>
           <AccordionContent>
-            Open the booking and use &quot;Have an issue with this rental?&quot; to raise a dispute. An admin reviews it and
-            records a resolution, which may include a refund.
+            Open the booking. Each charge shows its evidence, and you can accept or dispute it. We review both sides
+            before anything is taken from your deposit.
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="other">
+          <AccordionTrigger>My question isn’t here</AccordionTrigger>
+          <AccordionContent>
+            Send a request from <Link href="/account/support">your account</Link>, or see <Link href="/contact">contact</Link>. The{" "}
+            <Link href="/legal">policies</Link> cover deposits, damage, late returns and insurance in full.
           </AccordionContent>
         </AccordionItem>
       </Accordion>

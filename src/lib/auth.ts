@@ -56,6 +56,20 @@ export async function destroySession() {
   cookieStore.delete(SESSION_COOKIE);
 }
 
+/** Ends every session of a user, e.g. after a password change. */
+export async function destroyAllSessions(userId: string) {
+  await db.delete(sessions).where(eq(sessions.userId, userId));
+}
+
+/** Signs the current visitor in, recording the device for their security page. */
+export async function startSession(userId: string) {
+  const list = await headers();
+  await createSession(userId, {
+    userAgent: list.get("user-agent")?.slice(0, 300),
+    ipAddress: list.get("x-forwarded-for")?.split(",")[0]?.trim(),
+  });
+}
+
 // Cached per-request: every call within one render pass reuses the same DB round trip.
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const cookieStore = await cookies();

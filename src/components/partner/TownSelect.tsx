@@ -1,8 +1,9 @@
+import { selectClass } from "@/components/forms/ActionForm";
 import { DISTRICTS } from "@/lib/himachal";
 
-export function TownSelect({ id, name }: { id: string; name: string }) {
+export function TownSelect({ id, name, defaultValue = "" }: { id: string; name: string; defaultValue?: string }) {
   return (
-    <select id={id} name={name} required defaultValue="" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+    <select id={id} name={name} required defaultValue={defaultValue} className={selectClass}>
       <option value="" disabled>
         Choose a town
       </option>

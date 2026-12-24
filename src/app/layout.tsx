@@ -11,25 +11,25 @@ const archivo = Archivo({ variable: "--sb-archivo", subsets: ["latin"], axes: ["
 const plexMono = IBM_Plex_Mono({ variable: "--sb-plex", subsets: ["latin"], weight: ["400", "500"] });
 
 const SITE_DESCRIPTION =
-  "GOibex connects travellers with verified motorcycle, scooter, car and SUV rental partners in Himachal — transparent pricing, real availability, documented pickup and return.";
+  "GOibex connects travellers with verified motorcycle, scooter, car and SUV rental partners in Himachal Pradesh. See the price and deposit before you book, with pickup and return recorded.";
 
 export const metadata: Metadata = {
   metadataBase: process.env.NEXT_PUBLIC_APP_URL ? new URL(process.env.NEXT_PUBLIC_APP_URL) : undefined,
   title: {
-    default: "GOibex — Verified vehicle rentals in Himachal",
+    default: "GOibex: verified vehicle rentals in Himachal",
     template: "%s | GOibex",
   },
   description: SITE_DESCRIPTION,
   openGraph: {
     type: "website",
     siteName: "GOibex",
-    title: "GOibex — Verified vehicle rentals in Himachal",
+    title: "GOibex: verified vehicle rentals in Himachal",
     description: SITE_DESCRIPTION,
     locale: "en_IN",
   },
   twitter: {
     card: "summary_large_image",
-    title: "GOibex — Verified vehicle rentals in Himachal",
+    title: "GOibex: verified vehicle rentals in Himachal",
     description: SITE_DESCRIPTION,
   },
 };

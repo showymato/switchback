@@ -10,6 +10,7 @@ import { RangeCalendar } from "./RangeCalendar";
 import {
   CATEGORIES,
   CATEGORY_LABEL,
+  dateProblem,
   durationHours,
   formatDuration,
   searchHref,
@@ -51,8 +52,10 @@ export function requestLocation(): Promise<{ lat: number; lng: number }> {
         reject(
           new Error(
             err.code === err.PERMISSION_DENIED
-              ? "Location access was declined. Showing all of Himachal instead."
-              : "We couldn't get your location. Showing all of Himachal instead."
+              ? "Location is blocked for this site. Allow it in your browser settings, or pick a town."
+              : err.code === err.TIMEOUT
+                ? "Finding your location took too long. Try again, or pick a town."
+                : "Your device couldn't give a location. Pick a town instead."
           )
         ),
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 }
@@ -142,11 +145,7 @@ export function BookingModule({
 
   function validate(): string | null {
     if (startDay && !endDay) return "Choose a return date to check availability.";
-    if (startDay && startDay === today && timeToMinutes(startTime) < nowIstMinutes()) {
-      return "That pickup time has already passed — choose a later time.";
-    }
-    if (startsAt && endsAt && hours == null) return "Return must be after pickup.";
-    return null;
+    return dateProblem(startsAt, endsAt)?.replace(" above", "") ?? null;
   }
 
   function buildState(): SearchState {
@@ -282,7 +281,7 @@ export function BookingModule({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search towns and areas"
                 aria-label="Search towns and areas"
-                className="h-12 w-full bg-transparent text-[15px] outline-none placeholder:text-olive"
+                className="h-12 w-full bg-transparent text-[15px] outline-none placeholder:text-olive-ink"
               />
             </div>
             <div className="max-h-[320px] overflow-y-auto p-1.5">
@@ -365,13 +364,13 @@ export function BookingModule({
             <span className="grid w-full grid-cols-2 gap-4">
               <span className="min-w-0">
                 <span className={labelCls}>Pickup</span>
-                <span className={cn(valueCls, "block", !startDay && "text-olive")}>
+                <span className={cn(valueCls, "block", !startDay && "text-olive-ink")}>
                   {startDay ? `${formatDay(startDay, { weekday: "short", day: "numeric", month: "short" })}, ${formatTime(startTime)}` : "Add date"}
                 </span>
               </span>
               <span className="min-w-0">
                 <span className={labelCls}>Return</span>
-                <span className={cn(valueCls, "block", !endDay && "text-olive")}>
+                <span className={cn(valueCls, "block", !endDay && "text-olive-ink")}>
                   {endDay ? `${formatDay(endDay, { weekday: "short", day: "numeric", month: "short" })}, ${formatTime(endTime)}` : "Add date"}
                 </span>
               </span>

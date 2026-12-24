@@ -7,6 +7,7 @@ import { getBookingForCustomer } from "@/server/queries/bookings";
 import { formatDateTimeIst, formatPaise, titleCase } from "@/lib/format";
 import { formatDuration } from "@/lib/search";
 import { formatAddress } from "@/lib/geo";
+import { RefundDeadlines } from "@/components/booking/RefundDeadlines";
 import { CheckoutPanel } from "@/components/checkout/CheckoutPanel";
 import { ScrollToTop } from "@/components/checkout/ScrollToTop";
 import { VehicleImage } from "@/components/vehicles/VehicleImage";
@@ -15,7 +16,7 @@ import { db } from "@/db";
 import { asc, eq } from "drizzle-orm";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Checkout" };
+export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
 
 const STEPS = ["Vehicle & dates", "Driver", "Payment", "Rental pass"];
 
@@ -28,7 +29,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ booki
 
   const { booking, vehicle, partner, pickupLocation, snapshot, payment } = data;
   const [image] = await db
-    .select({ fileKey: vehicleImages.fileKey })
+    .select({ fileKey: vehicleImages.fileKey, thumbKey: vehicleImages.thumbKey })
     .from(vehicleImages)
     .where(eq(vehicleImages.vehicleId, vehicle.id))
     .orderBy(asc(vehicleImages.sortOrder))
@@ -77,7 +78,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ booki
           <section aria-label="Trip summary" className="overflow-hidden rounded-[10px] bg-ivory ring-1 ring-asphalt/[0.08]">
             <div className="grid sm:grid-cols-[200px_minmax(0,1fr)]">
               <div className="aspect-[4/3] bg-ivory-deep sm:aspect-auto">
-                <VehicleImage fileKey={image?.fileKey} category={vehicle.category as VehicleCategory} caption={false} className="h-full w-full object-cover" />
+                <VehicleImage fileKey={image?.fileKey} thumbKey={image?.thumbKey} category={vehicle.category as VehicleCategory} caption={false} className="h-full w-full object-cover" />
               </div>
               <div className="p-5 sm:p-6">
                 <p className="font-heading text-[22px] text-asphalt">
@@ -158,13 +159,14 @@ export default async function CheckoutPage({ params }: { params: Promise<{ booki
                   <dd className="tabular">{formatPaise(snapshot.totalPayablePaise)}</dd>
                 </div>
               </dl>
-              <p className="mt-3 text-[13px] text-olive-ink">
-                {formatPaise(snapshot.depositPaise)} of this is the deposit, returned after the return check. Cancel{" "}
-                {snapshot.cancellationPolicy.freeCancellationHours}h+ before pickup for a full refund.{" "}
-                <Link href="/cancellation-policy" className="link-underline text-asphalt">
-                  Policy
+              <p className="mt-3 text-[13px] text-olive-ink">The deposit comes back after the return check, less only what you accept or GOibex approves.</p>
+              <div className="mt-5 border-t border-asphalt/10 pt-5">
+                <h3 className="mb-3 font-heading text-[17px] text-asphalt">If you cancel</h3>
+                <RefundDeadlines policy={snapshot.cancellationPolicy} pickupAt={booking.startsAt} now={new Date()} />
+                <Link href="/cancellation-policy" className="link-underline mt-3 inline-block text-[14px] text-asphalt">
+                  Cancellation policy
                 </Link>
-              </p>
+              </div>
             </section>
           )}
 
@@ -185,7 +187,10 @@ export default async function CheckoutPage({ params }: { params: Promise<{ booki
             bookingId={booking.id}
             status={booking.status}
             holdExpiresAt={booking.holdExpiresAt?.toISOString() ?? null}
-            existingPayment={payment ? { status: payment.status, isSandbox: payment.isSandbox, orderId: payment.providerOrderId } : null}
+            isSandbox={payment?.isSandbox ?? false}
+            totalLabel={snapshot ? formatPaise(snapshot.totalPayablePaise) : ""}
+            vehicleHref={`/vehicles/${vehicle.slug}`}
+            driver={{ name: booking.driverFullName ?? "", phone: booking.driverPhone ?? "", email: user.email }}
           />
           <p className="mt-4 text-center text-[14px] text-olive-ink">
             <Link href="/account/bookings" className="link-underline">

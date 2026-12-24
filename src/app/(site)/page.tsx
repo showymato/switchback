@@ -1,8 +1,10 @@
+import type { Metadata } from "next";
 import { unstable_rethrow } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Star } from "lucide-react";
 import { Destinations } from "@/components/home/Destinations";
+import { PrelaunchNotice } from "@/components/site/PrelaunchNotice";
 import { Hero } from "@/components/home/Hero";
 import { CategoryCatalogue } from "@/components/home/CategoryCatalogue";
 import { RadarPreview, type PreviewVehicle } from "@/components/home/RadarPreview";
@@ -15,6 +17,7 @@ import {
   getCategorySummary,
   getPickupAreas,
   getPublishedReviews,
+  getTownStatuses,
   searchVehicles,
 } from "@/server/queries/vehicles";
 import { DEFAULT_CANCELLATION_POLICY } from "@/server/services/pricing";
@@ -37,11 +40,11 @@ const P = DEFAULT_CANCELLATION_POLICY;
 const FAQ = [
   {
     q: "Is the security deposit refundable?",
-    a: "Yes. It’s paid with your booking, shown separately from the rental, and returned after the return inspection — minus only charges you’ve been shown evidence for. If you cancel before pickup, the deposit is refunded in full.",
+    a: "Yes. It’s paid with your booking, shown separately from the rental, and returned after the return inspection, minus only charges you’ve been shown evidence for. If you cancel before pickup, the deposit is refunded in full.",
   },
   {
     q: "What documents do I need?",
-    a: "A valid driving licence for the vehicle category and a government photo ID. Some vehicles list extra requirements on their page — you’ll see them before you pay.",
+    a: "Your original driving licence for the vehicle category and one photo ID. We don’t ask for Aadhaar in particular. Some vehicles list extra requirements on their page. You’ll see them before you pay.",
   },
   {
     q: "Can I cancel?",
@@ -49,7 +52,7 @@ const FAQ = [
   },
   {
     q: "Does a 4×4 mean I can drive any pass?",
-    a: "No. Permits, seasonal closures and road conditions decide where you can go — not the vehicle. GOibex makes no claims about which roads are open on a given day. Check current conditions and permits locally before you set out.",
+    a: "No. Permits, seasonal closures and road conditions decide where you can go, not the vehicle. GOibex makes no claims about which roads are open on a given day. Check current conditions and permits locally before you set out.",
   },
   {
     q: "Is GOibex the rental company?",
@@ -57,12 +60,15 @@ const FAQ = [
   },
 ];
 
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
 export default async function HomePage() {
-  const [areas, summary, inventory, reviews] = await Promise.all([
+  const [areas, summary, inventory, reviews, statuses] = await Promise.all([
     safe("areas", getPickupAreas, []),
     safe("category summary", getCategorySummary, {}),
     safe("inventory", () => searchVehicles({ sort: "recommended" }), []),
     safe("reviews", () => getPublishedReviews(3), []),
+    safe("town status", getTownStatuses, new Map()),
   ]);
 
   const featured = inventory.slice(0, 6);
@@ -84,13 +90,14 @@ export default async function HomePage() {
   return (
     <>
       <Hero areas={areas} />
+      <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10"><PrelaunchNotice className="mt-10" /></div>
 
       {/* ------------------------------------------------ trust strip */}
       <section aria-label="Why book with GOibex" className="mx-auto max-w-[1400px] px-4 pt-14 sm:px-6 lg:px-10 lg:pt-16">
         <ul className="grid grid-cols-1 gap-x-10 gap-y-5 border-b border-asphalt/10 pb-12 sm:grid-cols-2 lg:grid-cols-4">
           {[
             ["Reviewed partners", "Business and licence documents checked before a single vehicle goes live."],
-            ["Prices up front", "Rental, delivery and refundable deposit shown apart — the total is what checkout charges."],
+            ["Prices up front", "Rental, delivery and refundable deposit shown apart. The total is what checkout charges."],
             ["Documented handover", "Odometer, fuel and photos recorded at pickup and again at return."],
             [`Free cancellation`, `Full rental refund up to ${P.freeCancellationHours} hours before pickup, under default terms.`],
           ].map(([t, d], i) => (
@@ -105,21 +112,51 @@ export default async function HomePage() {
         </ul>
       </section>
 
-      <CategoryCatalogue summary={summary} />
+      {/* ------------------------------------------------ catalogue */}
+      {featured.length > 0 && (
+        <section aria-labelledby="ready-title" className="mx-auto max-w-[1400px] px-4 py-24 sm:px-6 lg:px-10 lg:py-28">
+          <div className="flex items-end justify-between gap-6">
+            <Reveal>
+              <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-olive-ink">Ready to book</p>
+              <h2 id="ready-title" className="mt-3 font-display text-[clamp(2.2rem,4.6vw,3.8rem)]">
+                Ready when you are.
+              </h2>
+            </Reveal>
+            <Link
+              href="/vehicles"
+              className="hidden h-11 shrink-0 items-center gap-2 rounded-[7px] border border-asphalt/20 px-5 text-[14px] font-semibold transition-colors hover:border-asphalt sm:inline-flex"
+            >
+              All {inventory.length} vehicles <ArrowRight className="size-4" />
+            </Link>
+          </div>
+          <ul className="mt-12 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            {featured.map((v, i) => (
+              <li key={v.vehicle.id}>
+                <Reveal delay={Math.min(i, 2) * 0.06}>
+                  <VehicleCard data={{ ...v, images: v.images.map((img) => ({ fileKey: img.fileKey, thumbKey: img.thumbKey })) }} />
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+          <Link href="/vehicles" className="mt-10 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[7px] border border-asphalt/20 text-[15px] font-semibold sm:hidden">
+            All {inventory.length} vehicles <ArrowRight className="size-4" />
+          </Link>
+        </section>
+      )}
 
-      <Destinations areas={areas} />
+      <CategoryCatalogue summary={summary} />
 
       {/* ------------------------------------------------ Radar preview */}
       <section aria-labelledby="radar-title" className="bg-ivory-deep">
         <div className="mx-auto grid max-w-[1400px] gap-10 px-4 py-24 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-16 lg:px-10 lg:py-28">
           <Reveal>
-            <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-expedition-ink">02 — GOibex Radar</p>
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-expedition-ink">GOibex Radar</p>
             <h2 id="radar-title" className="mt-3 font-display text-[clamp(2.2rem,4.6vw,3.8rem)]">
               Find your next ride around you.
             </h2>
             <p className="mt-5 max-w-md text-[16px] leading-relaxed text-olive-ink">
               Every pickup counter on a terrain map of Himachal, priced per day. Tap a pin to see what’s there, or let
-              Radar sort rentals by how close they are to you — it only asks for your location when you press{" "}
+              Radar sort rentals by how close they are to you. It only asks for your location when you press{" "}
               <em className="not-italic font-medium text-asphalt">Near me</em>.
             </p>
             <dl className="mt-8 grid max-w-sm grid-cols-2 gap-6 border-t border-asphalt/10 pt-6">
@@ -139,37 +176,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ------------------------------------------------ catalogue */}
-      {featured.length > 0 && (
-        <section aria-labelledby="ready-title" className="mx-auto max-w-[1400px] px-4 py-24 sm:px-6 lg:px-10 lg:py-28">
-          <div className="flex items-end justify-between gap-6">
-            <Reveal>
-              <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-olive-ink">03 — Ready to book</p>
-              <h2 id="ready-title" className="mt-3 font-display text-[clamp(2.2rem,4.6vw,3.8rem)]">
-                On the road this week.
-              </h2>
-            </Reveal>
-            <Link
-              href="/vehicles"
-              className="hidden h-11 shrink-0 items-center gap-2 rounded-[7px] border border-asphalt/20 px-5 text-[14px] font-semibold transition-colors hover:border-asphalt sm:inline-flex"
-            >
-              All {inventory.length} vehicles <ArrowRight className="size-4" />
-            </Link>
-          </div>
-          <ul className="mt-12 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-            {featured.map((v, i) => (
-              <li key={v.vehicle.id}>
-                <Reveal delay={Math.min(i, 2) * 0.06}>
-                  <VehicleCard data={{ ...v, images: v.images.map((img) => ({ fileKey: img.fileKey })) }} />
-                </Reveal>
-              </li>
-            ))}
-          </ul>
-          <Link href="/vehicles" className="mt-10 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[7px] border border-asphalt/20 text-[15px] font-semibold sm:hidden">
-            All {inventory.length} vehicles <ArrowRight className="size-4" />
-          </Link>
-        </section>
-      )}
+      <Destinations areas={areas} statuses={statuses} />
 
       {/* ------------------------------------------------ editorial */}
       <section aria-labelledby="editorial-title" className="relative isolate overflow-hidden bg-asphalt text-ivory">
@@ -193,7 +200,7 @@ export default async function HomePage() {
           <div className="mt-8 grid gap-8 border-t border-ivory/20 pt-8 md:grid-cols-[1fr_1fr_auto] md:items-end">
             <p className="max-w-md text-[16px] leading-relaxed text-ivory/80">
               Old Manali at first light. Solang by noon. Pine ridgelines, river-cut valleys and passes that open and
-              close with the seasons. Pick the vehicle for the day you have in mind — and check conditions locally
+              close with the seasons. Pick the vehicle for the day you have in mind, and check conditions locally
               before you commit to a route.
             </p>
             <p className="max-w-sm text-[14px] leading-relaxed text-ivory/60">
@@ -214,7 +221,7 @@ export default async function HomePage() {
       <section aria-labelledby="how-title" className="mx-auto max-w-[1400px] px-4 py-24 sm:px-6 lg:px-10 lg:py-32">
         <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
           <Reveal>
-            <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-olive-ink">04 — How it works</p>
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-olive-ink">How it works</p>
             <h2 id="how-title" className="mt-3 font-display text-[clamp(2.2rem,4.6vw,3.8rem)]">
               Less planning.
               <br />
@@ -229,7 +236,7 @@ export default async function HomePage() {
             <span aria-hidden className="absolute bottom-6 left-[15px] top-6 w-px bg-gradient-to-b from-expedition via-asphalt/20 to-asphalt/10" />
             {[
               ["Search", "Pick a vehicle, pickup area and dates. Availability is checked against the partner’s live calendar, not a cached list."],
-              ["Reserve", "Add driver details. We hold the vehicle for 15 minutes while you pay — rental, any delivery and the refundable deposit each shown on their own line."],
+              ["Reserve", "Add driver details. We hold the vehicle for 15 minutes while you pay. Rental, delivery and the refundable deposit are each shown on their own line."],
               ["Pick up", "Your partner walks round the vehicle with you and records odometer, fuel and photos. Both of you keep the record."],
               ["Return", "A matching check at return. Your deposit comes back, less only charges you’ve been shown evidence for."],
             ].map(([t, d], i) => (
@@ -252,14 +259,14 @@ export default async function HomePage() {
         <div aria-hidden className="contours absolute inset-0 -z-10 text-ivory opacity-[0.06]" />
         <div className="mx-auto grid max-w-[1400px] gap-14 px-4 py-24 sm:px-6 lg:grid-cols-2 lg:px-10 lg:py-28">
           <Reveal>
-            <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-ivory/60">05 — Verified, in writing</p>
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-ivory/60">Verified, in writing</p>
             <h2 id="trust-title" className="mt-3 font-display text-[clamp(2.2rem,4.6vw,3.8rem)]">
               Trust is a process, not a badge.
             </h2>
             <p className="mt-6 max-w-md text-[16px] leading-relaxed text-ivory/75">
               A partner’s business details and licensing documents are reviewed by our team before their first vehicle
               can go live. Then every vehicle is reviewed on its own before it can be booked. The “verified” mark means
-              exactly that — nothing more.
+              exactly that.
             </p>
           </Reveal>
           <Reveal delay={0.08}>
@@ -278,7 +285,7 @@ export default async function HomePage() {
               ))}
             </dl>
             <p className="mt-4 text-[12.5px] text-ivory/55">
-              Default platform terms. The terms for your booking are shown — and locked in — before you pay.{" "}
+              Default platform terms. The terms for your booking are shown before you pay and don’t change afterwards.{" "}
               <Link href="/cancellation-policy" className="underline underline-offset-2">Read the policy</Link>.
             </p>
           </Reveal>
@@ -312,7 +319,7 @@ export default async function HomePage() {
       <section aria-labelledby="guide-title" className="mx-auto max-w-[1400px] px-4 py-24 sm:px-6 lg:px-10 lg:py-28">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-olive-ink">06 — Field Guide</p>
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-olive-ink">Field Guide</p>
             <h2 id="guide-title" className="font-display mt-4 text-[clamp(2.2rem,1.5rem+3vw,4rem)] text-asphalt">
               Know the road first.
             </h2>
@@ -361,7 +368,7 @@ export default async function HomePage() {
             <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-olive-ink">Good to know</p>
             <h2 id="faq-title" className="mt-3 font-display text-[clamp(2rem,4vw,3.2rem)]">Questions, answered.</h2>
             <p className="mt-4 text-[15px] text-olive-ink">
-              More in the <Link href="/help" className="font-medium text-alpine underline underline-offset-4">help centre</Link>.
+              More in the <Link href="/help" className="font-medium text-alpine underline underline-offset-4">help centre</Link>, or <Link href="/contact" className="font-medium text-alpine underline underline-offset-4">contact us</Link>.
             </p>
           </div>
           <Accordion className="border-t border-asphalt/15">

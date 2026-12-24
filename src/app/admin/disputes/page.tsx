@@ -1,8 +1,9 @@
 import { requireRole } from "@/lib/auth";
 import { listOpenDisputesForAdmin } from "@/server/queries/admin";
 import { formatDateTimeIst } from "@/lib/format";
-import { ResolveDisputeForm } from "@/components/admin/ResolveDisputeForm";
-import { EmptyState, PageHeader, Panel } from "@/components/dashboard/ui";
+import { ActionForm, Field, SelectField, TextField } from "@/components/forms/ActionForm";
+import { resolveDisputeAction } from "@/server/actions/admin";
+import { EmptyState, PageHeader, Panel, PanelLink } from "@/components/dashboard/ui";
 
 export default async function AdminDisputesPage() {
   await requireRole("admin", "super_admin");
@@ -25,7 +26,13 @@ export default async function AdminDisputesPage() {
             >
               <blockquote className="border-l-2 border-border pl-4 text-sm leading-relaxed text-foreground/85">{dispute.summary}</blockquote>
               <div className="mt-5">
-                <ResolveDisputeForm disputeId={dispute.id} />
+                <PanelLink href={`/admin/bookings/${booking.id}`}>Booking record</PanelLink>
+                <ActionForm action={resolveDisputeAction} submit="Close dispute" success="Dispute closed" className="mt-5">
+                  <input type="hidden" name="disputeId" value={dispute.id} />
+                  <SelectField name="outcome" label="Decision" empty="Choose" required options={[{ value: "completed", label: "No refund" }, { value: "refund_pending", label: "Refund part or all of the rental" }]} />
+                  <Field name="refundAmountRupees" label="Refund, in rupees" hint="Only if you chose a refund. Deposits are decided separately." type="number" min={0} step="0.01" />
+                  <TextField name="resolutionNotes" label="Explanation, shown to both sides" required minLength={5} />
+                </ActionForm>
               </div>
             </Panel>
           ))}

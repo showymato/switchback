@@ -7,3 +7,5 @@ export * from "./payments";
 export * from "./operations";
 export * from "./support";
 export * from "./platform";
+export * from "./legal";
+export * from "./files";

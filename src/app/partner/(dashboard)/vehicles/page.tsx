@@ -1,17 +1,14 @@
 import Link from "next/link";
-import { requireRole } from "@/lib/auth";
-import { getPartnerForOwner, listPartnerVehicles } from "@/server/queries/partners";
+import { requirePartnerPage } from "@/server/partnerAccess";
+import { listPartnerVehicles } from "@/server/queries/partners";
 import { Button } from "@/components/ui/button";
 import { VehicleImage } from "@/components/vehicles/VehicleImage";
 import { formatPaise, titleCase } from "@/lib/format";
-import { MaintenanceBlockForm } from "@/components/partner/MaintenanceBlockForm";
 import { Reveal } from "@/components/motion/Reveal";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/dashboard/ui";
 
 export default async function PartnerVehiclesPage() {
-  const user = await requireRole("partner_owner", "partner_staff");
-  const partner = await getPartnerForOwner(user.id);
-  if (!partner) return null;
+  const { partner } = await requirePartnerPage("fleet");
 
   const items = await listPartnerVehicles(partner.id);
 
@@ -20,7 +17,7 @@ export default async function PartnerVehiclesPage() {
       <PageHeader
         eyebrow={`${items.length} in fleet`}
         title="My vehicles"
-        description="Each vehicle is reviewed by an admin before it can be published and booked."
+        description="Open a vehicle to add photos and documents, change its price or pause it."
         actions={
           <Button render={<Link href="/partner/vehicles/new" />} nativeButton={false} variant="accent">
             Add vehicle
@@ -41,15 +38,16 @@ export default async function PartnerVehiclesPage() {
       ) : (
         <div className="grid gap-1 sm:grid-cols-2 xl:grid-cols-3">
           {items.map(({ vehicle, images }, i) => (
-            <Reveal key={vehicle.id} delay={Math.min(i, 5) * 0.04} className="group flex flex-col overflow-hidden rounded-[4px] bg-card">
+            <Reveal key={vehicle.id} delay={Math.min(i, 5) * 0.04} className="group relative flex flex-col overflow-hidden rounded-[4px] bg-card">
               <div className="relative aspect-[3/2] overflow-hidden bg-dust">
                 <VehicleImage
                   fileKey={images[0]?.fileKey}
+                  thumbKey={images[0]?.thumbKey}
                   category={vehicle.category}
                   className="h-full w-full object-cover transition-transform duration-1000 ease-[cubic-bezier(.23,1,.32,1)] group-hover:scale-[1.04]"
                 />
                 <div className="absolute left-2 top-2">
-                  <StatusBadge status={vehicle.status} className="bg-white/95 shadow-sm" />
+                  <StatusBadge status={vehicle.status === "published" && !vehicle.isListed ? "paused" : vehicle.status} className="bg-white/95 shadow-sm" />
                 </div>
                 <span className="technical-label absolute right-2 top-2 rounded-[2px] bg-navy/80 px-1.5 py-1 text-white">
                   {titleCase(vehicle.category)}
@@ -58,9 +56,9 @@ export default async function PartnerVehiclesPage() {
               <div className="flex flex-1 flex-col p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="truncate font-medium text-foreground">
+                    <Link href={`/partner/vehicles/${vehicle.id}`} className="block truncate font-medium text-foreground after:absolute after:inset-0">
                       {vehicle.make} {vehicle.model}
-                    </div>
+                    </Link>
                     <div className="technical-label mt-1 text-muted-foreground">
                       {vehicle.registrationNumber} · {vehicle.year}
                     </div>
@@ -71,18 +69,11 @@ export default async function PartnerVehiclesPage() {
                   </div>
                 </div>
                 {vehicle.status === "rejected" && vehicle.rejectionReason && (
-                  <p className="mt-3 rounded-[3px] bg-danger-soft px-3 py-2 text-sm text-destructive">Rejected: {vehicle.rejectionReason}</p>
+                  <p className="mt-3 rounded-[3px] bg-danger-soft px-3 py-2 text-sm text-destructive">Needs changes: {vehicle.rejectionReason}</p>
                 )}
-                {vehicle.status === "published" && (
-                  <details className="group/details mt-4 border-t border-border pt-3">
-                    <summary className="technical-label cursor-pointer list-none text-foreground/70 transition-colors hover:text-orange">
-                      + Block dates for maintenance
-                    </summary>
-                    <div className="mt-3">
-                      <MaintenanceBlockForm vehicleId={vehicle.id} />
-                    </div>
-                  </details>
-                )}
+                <p className="mt-3 text-xs text-muted-foreground">
+                  {images.length} {images.length === 1 ? "photo" : "photos"}
+                </p>
               </div>
             </Reveal>
           ))}

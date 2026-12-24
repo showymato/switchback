@@ -1,19 +1,25 @@
-import { and, eq } from "drizzle-orm";
+import crypto from "crypto";
+import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { bookingPriceSnapshots, bookingStatusEvents, bookings, partners, vehicles } from "@/db/schema";
-import type { PickupMethod } from "@/db/schema";
+import { bookingPriceSnapshots, bookingStatusEvents, bookings, partners, pickupLocations, policyAcceptances, vehicles } from "@/db/schema";
+import type { AcceptedDocument, PickupMethod } from "@/db/schema";
+import { isProduction } from "@/lib/env";
+import { counterHoursProblem } from "@/lib/counter-hours";
+import { MAX_RENTAL_DAYS } from "@/lib/search";
+import { listingBlocker } from "./inventory";
+import { getOperations } from "./settings";
 import { calculatePrice } from "./pricing";
-import { hasMaintenanceOverlap, isPostgresExclusionViolation, releaseExpiredHolds } from "./availability";
+import { hasMaintenanceOverlap, isPostgresExclusionViolation, lockVehicle, releaseExpiredHolds } from "./availability";
 
 export class BookingError extends Error {}
 
-const HOLD_DURATION_MS = 15 * 60 * 1000;
-const MAX_RENTAL_DAYS = 30;
+/** Enough to compare a couple of options, not enough to lock up a town. */
+const MAX_OPEN_HOLDS = 3;
 
 function generateReference() {
-  const stamp = Date.now().toString(36).toUpperCase().slice(-5);
-  const rand = Math.random().toString(36).toUpperCase().slice(2, 6);
-  return `SWB-${stamp}${rand}`;
+  // No 0/O or 1/I: people read these out over the phone.
+  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  return `GOX-${Array.from(crypto.randomBytes(8), (b) => letters[b % letters.length]).join("")}`;
 }
 
 export interface CreateHoldInput {
@@ -25,11 +31,18 @@ export interface CreateHoldInput {
   driverFullName: string;
   driverPhone: string;
   driverLicenceNumber: string;
+  deliveryAddress?: string;
+  /** What the customer ticked, stored word for word with the booking. */
+  acceptance?: { documents: AcceptedDocument[]; statement: string };
 }
 
 export interface CreateHoldResult {
   bookingId: string;
   reference: string;
+}
+
+export function offersDelivery(vehicle: { pickupMethods: PickupMethod[]; deliveryChargePaise: number }) {
+  return vehicle.deliveryChargePaise > 0 || vehicle.pickupMethods.some((m) => m !== "partner_counter");
 }
 
 /**
@@ -52,6 +65,8 @@ export async function createBookingHold(input: CreateHoldInput): Promise<CreateH
     throw new BookingError(`Bookings longer than ${MAX_RENTAL_DAYS} days are not supported yet — contact support.`);
   }
 
+  const { holdMinutes } = await getOperations();
+
   try {
     return await db.transaction(async (tx) => {
       const [vehicle] = await tx
@@ -67,10 +82,40 @@ export async function createBookingHold(input: CreateHoldInput): Promise<CreateH
         throw new BookingError("This vehicle's rental partner is not currently approved.");
       }
 
+      if (isProduction()) {
+        const problem = partner.isDemo ? "This is a demo listing and can’t be booked." : await listingBlocker(tx, vehicle);
+        if (problem) throw new BookingError(partner.isDemo ? problem : "This vehicle isn’t open for booking right now.");
+      }
+
+      const delivery = input.pickupMethod !== "partner_counter";
+      if (delivery && !offersDelivery(vehicle)) throw new BookingError("This partner doesn’t deliver this vehicle. Choose counter pickup.");
+      if (delivery && !input.deliveryAddress) throw new BookingError("Tell us where to deliver the vehicle.");
+
+      const [counter] = vehicle.pickupLocationId
+        ? await tx.select().from(pickupLocations).where(eq(pickupLocations.id, vehicle.pickupLocationId)).limit(1)
+        : [];
+      const hoursProblem = counter && counterHoursProblem(counter, input.startsAt, input.endsAt);
+      if (hoursProblem) throw new BookingError(hoursProblem);
+
+      await lockVehicle(tx, vehicle.id);
       await releaseExpiredHolds(tx, vehicle.id);
 
+      const [{ open }] = await tx
+        .select({ open: sql<number>`count(*)::int` })
+        .from(bookings)
+        .where(
+          and(
+            eq(bookings.customerUserId, input.customerUserId),
+            inArray(bookings.status, ["pending_checkout", "awaiting_payment"]),
+            gt(bookings.holdExpiresAt, now)
+          )
+        );
+      if (open >= MAX_OPEN_HOLDS) {
+        throw new BookingError(`You’re already holding ${MAX_OPEN_HOLDS} vehicles. Pay for one or cancel it in My bookings first.`);
+      }
+
       if (await hasMaintenanceOverlap(tx, vehicle.id, input.startsAt, input.endsAt)) {
-        throw new BookingError("This vehicle is unavailable (maintenance) for part of the selected period.");
+        throw new BookingError("This vehicle is blocked by the partner for part of the selected period.");
       }
 
       const price = calculatePrice({
@@ -82,7 +127,7 @@ export async function createBookingHold(input: CreateHoldInput): Promise<CreateH
       });
 
       const reference = generateReference();
-      const holdExpiresAt = new Date(now.getTime() + HOLD_DURATION_MS);
+      const holdExpiresAt = new Date(now.getTime() + holdMinutes * 60_000);
 
       const [booking] = await tx
         .insert(bookings)
@@ -99,6 +144,7 @@ export async function createBookingHold(input: CreateHoldInput): Promise<CreateH
           driverFullName: input.driverFullName,
           driverPhone: input.driverPhone,
           driverLicenceNumber: input.driverLicenceNumber,
+          deliveryAddress: delivery ? input.deliveryAddress : null,
         })
         .returning({ id: bookings.id, reference: bookings.reference });
 
@@ -118,7 +164,19 @@ export async function createBookingHold(input: CreateHoldInput): Promise<CreateH
         includedKm: price.includedKm,
         extraKmRatePaise: price.extraKmRatePaise,
         cancellationPolicy: price.cancellationPolicy,
+        rentalTerms: {
+          minDriverAge: vehicle.minDriverAge,
+          minLicenceYears: vehicle.minLicenceYears,
+          fuelPolicy: vehicle.fuelPolicy,
+          lateFeePerHourPaise: vehicle.lateFeePerHourPaise,
+          usageRestrictions: vehicle.usageRestrictions,
+          eligibility: vehicle.eligibilityRequirements,
+        },
       });
+
+      if (input.acceptance) {
+        await tx.insert(policyAcceptances).values({ userId: input.customerUserId, bookingId: booking.id, context: "checkout", ...input.acceptance });
+      }
 
       await tx.insert(bookingStatusEvents).values({
         bookingId: booking.id,

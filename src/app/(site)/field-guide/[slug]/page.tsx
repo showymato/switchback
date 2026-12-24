@@ -13,7 +13,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/field-guide/[slug]">): Promise<Metadata> {
   const article = getGuide((await params).slug);
   if (!article) return { title: "Field Guide" };
-  return { title: `${article.title} · Field Guide`, description: article.dek };
+  return { title: `${article.title} · Field Guide`, description: article.dek, alternates: { canonical: `/field-guide/${article.slug}` } };
 }
 
 export default async function GuideArticlePage({ params }: PageProps<"/field-guide/[slug]">) {

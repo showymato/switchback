@@ -4,7 +4,10 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, BadgeCheck, CalendarCheck2, CalendarX2, Clock, MapPin, Navigation, ShieldCheck, Star } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { VehicleImage } from "@/components/vehicles/VehicleImage";
+import { VehicleCard } from "@/components/vehicles/VehicleCard";
+import { PhotoGallery } from "@/components/vehicle-detail/PhotoGallery";
+import { ReportListing, ShareButton } from "@/components/vehicle-detail/ListingActions";
+import { LocationRequest } from "@/components/site/LocationRequest";
 import { BookingForm } from "@/components/vehicles/BookingForm";
 import { PickupMap } from "@/components/vehicle-detail/PickupMap";
 import { SaveButton } from "@/components/garage/SaveButton";
@@ -12,25 +15,39 @@ import { CompareButton } from "@/components/garage/CompareButton";
 import { RecordView } from "@/components/garage/RecordView";
 import { GarageGrid } from "@/components/garage/GarageGrid";
 import { getVehicleBySlug, searchVehicles } from "@/server/queries/vehicles";
-import { CATEGORY_LABEL, CATEGORY_PATH, formatDuration, parseIst, parseSearch, searchHref } from "@/lib/search";
+import { CATEGORY_LABEL, CATEGORY_PATH, dateProblem, formatDuration, parseIst, parseSearch, searchHref } from "@/lib/search";
 import { directionsUrl, formatAddress, parseCoord } from "@/lib/geo";
-import { placeLabel } from "@/lib/himachal";
+import { getTown, placeLabel } from "@/lib/himachal";
+import { jsonLd } from "@/lib/json-ld";
+import { appUrl } from "@/lib/env";
+import { mediaUrl } from "@/lib/media";
+import { REVIEW_ASPECTS } from "@/lib/reviews";
+import { track } from "@/server/services/analytics";
+import { getBookingGate } from "@/server/services/readiness";
 import { isFourByFour } from "@/lib/vehicle";
 import { getCurrentUser } from "@/lib/auth";
-import { formatPaise, titleCase } from "@/lib/format";
+import { formatPaise, titleCase, toDatetimeInputValue } from "@/lib/format";
+import { offersDelivery } from "@/server/services/booking";
 import { DEFAULT_CANCELLATION_POLICY } from "@/server/services/pricing";
 import { db } from "@/db";
-import { reviews } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { customerProfiles, reviews, users } from "@/db/schema";
+import { and, desc, eq } from "drizzle-orm";
 import type { VehicleCategory } from "@/db/schema";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const result = await getVehicleBySlug(slug);
-  if (!result) return { title: "Vehicle not found" };
+  const [listed] = result ? await searchVehicles({ slugs: [slug] }) : [];
+  if (!result || !listed) return { title: "Vehicle not found", robots: { index: false } };
+  const photo = result.images[0];
   return {
-    title: `${result.vehicle.make} ${result.vehicle.model} rental in ${result.pickupLocation?.town ?? "Himachal"} — ${result.partner.businessName}`,
-    description: result.vehicle.description ?? undefined,
+    title: `${result.vehicle.make} ${result.vehicle.model} rental in ${result.pickupLocation?.town ?? "Himachal"}`,
+    description:
+      result.vehicle.description ??
+      `${formatPaise(result.vehicle.dailyRatePaise)} a day from ${result.partner.businessName}, with a ${formatPaise(result.vehicle.securityDepositPaise)} refundable deposit.`,
+    alternates: { canonical: `/vehicles/${slug}` },
+    ...(listed.isDemo ? { robots: { index: false } } : {}),
+    ...(photo ? { openGraph: { images: [{ url: mediaUrl(photo.fileKey) }] } } : {}),
   };
 }
 
@@ -53,22 +70,42 @@ export default async function VehicleDetailPage({
   const { vehicle, partner, pickupLocation, images } = result;
   const category = vehicle.category as VehicleCategory;
   const name = `${vehicle.make} ${vehicle.model}`;
-  const bookable = vehicle.status === "published" && vehicle.isListed && partner.status === "approved";
 
   const startsAt = parseIst(search.startsAt);
   const endsAt = parseIst(search.endsAt);
-  const hasDates = Boolean(startsAt && endsAt && endsAt > startsAt);
+  const badDates = dateProblem(search.startsAt, search.endsAt);
+  const hasDates = Boolean(startsAt && endsAt && !badDates);
+  const user = await getCurrentUser();
+  // The same rule search uses decides whether the public can see and book this vehicle.
+  const [[listed], gate] = await Promise.all([searchVehicles({ slugs: [slug] }), getBookingGate()]);
+  const mayPreview = user && (["admin", "super_admin"].includes(user.role) || partner.ownerUserId === user.id);
+  if (!listed && !mayPreview) notFound();
+  const bookable = Boolean(listed);
+  if (!mayPreview) track("vehicle_view", { town: pickupLocation?.town, category });
 
-  const [user, vehicleReviews, forDates] = await Promise.all([
-    getCurrentUser(),
-    db.select().from(reviews).where(eq(reviews.vehicleId, vehicle.id)),
+  const [reviewRows, forDates, sameCategory] = await Promise.all([
+    db
+      .select({ review: reviews, fullName: users.fullName })
+      .from(reviews)
+      .innerJoin(users, eq(reviews.customerUserId, users.id))
+      .where(and(eq(reviews.vehicleId, vehicle.id), eq(reviews.isPublished, true)))
+      .orderBy(desc(reviews.createdAt)),
     // Same availability + pricing path as search results, so the two never disagree.
     bookable && hasDates
       ? searchVehicles({ slugs: [slug], startsAt, endsAt }).then((r) => r[0] ?? null)
       : Promise.resolve(undefined),
+    searchVehicles({ category, town: getTown(pickupLocation?.town)?.name }),
   ]);
+  const [driver] = user
+    ? await db
+        .select({ phone: users.phone, licence: customerProfiles.drivingLicenceNumber })
+        .from(users)
+        .leftJoin(customerProfiles, eq(customerProfiles.userId, users.id))
+        .where(eq(users.id, user.id))
+    : [];
+  const similar = sameCategory.filter((v) => v.vehicle.id !== vehicle.id).slice(0, 3);
 
-  const publishedReviews = vehicleReviews.filter((r) => r.isPublished);
+  const publishedReviews = reviewRows.map((r) => ({ ...r.review, firstName: r.fullName.split(/\s+/)[0] || "Traveller" }));
   const avgRating =
     publishedReviews.length > 0 ? publishedReviews.reduce((sum, r) => sum + r.rating, 0) / publishedReviews.length : null;
 
@@ -94,6 +131,13 @@ export default async function VehicleDetailPage({
       value: `${vehicle.includedKmPerDay} km / day`,
       note: vehicle.extraKmRatePaise ? `${formatPaise(vehicle.extraKmRatePaise)} per km after that` : null,
     },
+    { label: "Fuel", value: vehicle.fuelPolicy || "Not stated by the partner", note: vehicle.fuelPolicy ? null : "Agree it at pickup. The level is recorded both times." },
+    { label: "Late return", value: vehicle.lateFeePerHourPaise ? `${formatPaise(vehicle.lateFeePerHourPaise)} per hour` : "No hourly fee listed", note: "Call the partner before your return time if you’re delayed." },
+    (vehicle.minDriverAge || vehicle.minLicenceYears) && {
+      label: "Driver",
+      value: [vehicle.minDriverAge && `${vehicle.minDriverAge}+ years old`, vehicle.minLicenceYears && `licence held ${vehicle.minLicenceYears}+ years`].filter(Boolean).join(", "),
+      note: "Checked against your original licence at pickup.",
+    },
     vehicle.deliveryChargePaise > 0 && {
       label: "Hotel delivery / airport pickup",
       value: `+${formatPaise(vehicle.deliveryChargePaise)}`,
@@ -108,7 +152,7 @@ export default async function VehicleDetailPage({
 
   const loginHref = `/login?next=${encodeURIComponent(searchHref(`/vehicles/${vehicle.slug}`, { startsAt: search.startsAt, endsAt: search.endsAt }))}`;
 
-  const jsonLd = {
+  const productData = {
     "@context": "https://schema.org",
     "@type": "Product",
     name,
@@ -116,6 +160,7 @@ export default async function VehicleDetailPage({
     description: vehicle.description ?? undefined,
     offers: {
       "@type": "Offer",
+      url: appUrl(`/vehicles/${vehicle.slug}`),
       price: (vehicle.dailyRatePaise / 100).toFixed(2),
       priceCurrency: "INR",
       availability: bookable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
@@ -127,7 +172,7 @@ export default async function VehicleDetailPage({
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(productData) }} />
       <RecordView slug={vehicle.slug} />
 
       <div className="mx-auto max-w-[1400px] px-4 pb-32 pt-6 sm:px-6 lg:px-10 lg:pb-24 lg:pt-8">
@@ -142,10 +187,14 @@ export default async function VehicleDetailPage({
             <ArrowLeft className="size-4" aria-hidden /> {CATEGORY_LABEL[category].many}
           </Link>
           <div className="flex items-center gap-2">
+            <ShareButton title={name} />
             <SaveButton slug={vehicle.slug} name={name} variant="inline" />
             <CompareButton slug={vehicle.slug} className="hidden sm:block" />
           </div>
         </nav>
+
+        {!bookable && <p role="status" className="mt-6 rounded-[8px] bg-expedition/10 px-5 py-4 text-[15px] text-asphalt">Only you can see this page. This vehicle isn’t live yet.</p>}
+        {partner.isDemo && <p role="status" className="mt-6 rounded-[8px] bg-expedition/10 px-5 py-4 text-[15px] text-asphalt">Demo listing. It isn’t a real vehicle, and it never appears on the live site.</p>}
 
         {/* ------------------------------------------------ title */}
         <header className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
@@ -190,20 +239,10 @@ export default async function VehicleDetailPage({
           {/* ================================================= main column */}
           <div className="min-w-0">
             <ViewTransition name={`vehicle-photo-${vehicle.id}`}>
-              <div className="relative aspect-[16/10] overflow-hidden rounded-[10px] bg-ivory-deep ring-1 ring-asphalt/[0.06]">
-                <VehicleImage fileKey={images[0]?.fileKey} category={category} priority className="h-full w-full object-cover" />
+              <div>
+                <PhotoGallery photos={images.map((i) => ({ id: i.id, fileKey: i.fileKey, thumbKey: i.thumbKey }))} name={name} category={category} />
               </div>
             </ViewTransition>
-            {images.length > 1 && (
-              <ul className="mt-2 grid grid-cols-4 gap-2" aria-label="More photos">
-                {images.slice(1, 5).map((img) => (
-                  <li key={img.id} className="aspect-[4/3] overflow-hidden rounded-[6px] bg-ivory-deep">
-                    <VehicleImage fileKey={img.fileKey} category={category} caption={false} className="h-full w-full object-cover" />
-                  </li>
-                ))}
-              </ul>
-            )}
-
             {/* spec sheet */}
             {specs.length > 0 && (
               <section aria-labelledby="specs-title" className="mt-12">
@@ -224,7 +263,7 @@ export default async function VehicleDetailPage({
             {(vehicle.description || vehicle.features.length > 0) && (
               <section aria-labelledby="about-title" className="mt-12">
                 <h2 id="about-title" className="font-heading text-[clamp(1.4rem,1.1rem+1vw,1.9rem)] text-asphalt">
-                  About this {CATEGORY_LABEL[category].one.toLowerCase()}
+                  About this {category === "suv" ? "SUV" : CATEGORY_LABEL[category].one.toLowerCase()}
                 </h2>
                 {vehicle.description && <p className="mt-3 max-w-[65ch] text-[16px] leading-relaxed text-asphalt/85">{vehicle.description}</p>}
                 {vehicle.features.length > 0 && (
@@ -253,6 +292,12 @@ export default async function VehicleDetailPage({
                   </div>
                 ))}
               </dl>
+              {vehicle.usageRestrictions && (
+                <div className="mt-6">
+                  <h3 className="text-[15px] font-semibold text-asphalt">Where and how you can use it</h3>
+                  <p className="mt-1 max-w-[65ch] text-[15px] leading-relaxed text-asphalt/85">{vehicle.usageRestrictions}</p>
+                </div>
+              )}
               {vehicle.eligibilityRequirements.length > 0 && (
                 <div className="mt-6 rounded-[8px] bg-alpine/[0.06] p-5">
                   <h3 className="flex items-center gap-2 text-[15px] font-semibold text-asphalt">
@@ -361,10 +406,19 @@ export default async function VehicleDetailPage({
                         <Star className="size-3.5 fill-expedition text-expedition" aria-hidden /> {r.rating} / 5
                       </p>
                       {r.comment && <p className="mt-1.5 text-[14.5px] text-asphalt/85">{r.comment}</p>}
+                      <p className="mt-2 text-[13px] text-olive-ink">
+                        {[r.firstName, ...REVIEW_ASPECTS.filter((x) => r.aspects[x.key]).map((x) => `${x.label} ${r.aspects[x.key]}/5`)].join(", ")}
+                      </p>
+                      {r.partnerResponse && (
+                        <p className="mt-3 bg-ivory-deep px-4 py-3 text-[14px] text-asphalt/85">
+                          <span className="font-semibold">{partner.businessName} replied:</span> {r.partnerResponse}
+                        </p>
+                      )}
                     </li>
                   ))}
                 </ul>
               )}
+              <p className="mt-4 text-[14px]"><Link href="/how-reviews-work" className="link-underline text-olive-ink">How reviews work</Link></p>
             </section>
 
             <section aria-labelledby="faq-title" className="mt-12">
@@ -375,7 +429,7 @@ export default async function VehicleDetailPage({
                 <AccordionItem value="docs">
                   <AccordionTrigger>What do I bring at pickup?</AccordionTrigger>
                   <AccordionContent>
-                    Your original driving licence, a government photo ID, and your rental pass (or booking reference) from
+                    Your original driving licence, one photo ID, and your rental pass (or booking reference) from
                     your GOibex account.
                   </AccordionContent>
                 </AccordionItem>
@@ -398,6 +452,11 @@ export default async function VehicleDetailPage({
                   </AccordionContent>
                 </AccordionItem>
               </Accordion>
+              {bookable && (
+                <div className="mt-8">
+                  {user ? <ReportListing slug={vehicle.slug} /> : <Link href={loginHref} className="link-underline text-[14.5px] text-olive-ink">Sign in to report this listing</Link>}
+                </div>
+              )}
             </section>
           </div>
 
@@ -414,6 +473,8 @@ export default async function VehicleDetailPage({
               {vehicle.hourlyRatePaise ? (
                 <p className="text-[13.5px] text-olive-ink">or {formatPaise(vehicle.hourlyRatePaise)} / hour for rentals under a day</p>
               ) : null}
+
+              {badDates && <p className="mt-4 text-[14px] text-expedition-ink">{badDates.replace(" above", " below")}</p>}
 
               {/* availability + price for the searched dates */}
               {bookable && hasDates && (
@@ -453,6 +514,13 @@ export default async function VehicleDetailPage({
               <div className="mt-6">
                 {!bookable ? (
                   <p className="rounded-[8px] bg-ivory-deep px-4 py-3 text-[14px] text-olive-ink">This vehicle is not open for booking right now.</p>
+                ) : !gate.open ? (
+                  <div>
+                    <p className="text-[15px] leading-relaxed text-asphalt">Bookings aren’t open yet. Leave your email and we’ll tell you when they are.</p>
+                    {pickupLocation && getTown(pickupLocation.town) && (
+                      <div className="mt-5"><LocationRequest town={getTown(pickupLocation.town)!.name} category={category} /></div>
+                    )}
+                  </div>
                 ) : !user ? (
                   <div className="space-y-3">
                     <p className="text-[14px] text-olive-ink">Sign in or create an account to reserve. Your dates come with you.</p>
@@ -469,10 +537,13 @@ export default async function VehicleDetailPage({
                   <BookingForm
                     vehicleSlug={vehicle.slug}
                     minRentalHours={vehicle.minRentalHours}
-                    deliveryAvailable={vehicle.deliveryChargePaise > 0}
+                    deliveryAvailable={offersDelivery(vehicle)}
                     defaultStartsAt={search.startsAt}
                     defaultEndsAt={search.endsAt}
                     defaultDriverName={user.fullName}
+                    defaultDriverPhone={driver?.phone ?? undefined}
+                    defaultLicence={driver?.licence ?? undefined}
+                    minDate={toDatetimeInputValue(new Date())}
                   />
                 )}
               </div>
@@ -488,6 +559,17 @@ export default async function VehicleDetailPage({
             </div>
           </aside>
         </div>
+
+        {similar.length > 0 && (
+          <section aria-labelledby="similar-title" className="mt-20">
+            <h2 id="similar-title" className="font-heading text-[clamp(1.4rem,1.1rem+1vw,1.9rem)] text-asphalt">Similar {CATEGORY_LABEL[category].many.toLowerCase()} nearby</h2>
+            <ul className="mt-6 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+              {similar.map((v) => (
+                <li key={v.vehicle.id}><VehicleCard data={{ ...v, images: v.images.map((i) => ({ fileKey: i.fileKey, thumbKey: i.thumbKey })) }} /></li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <div className="mt-20">
           <GarageGrid list="recent" exclude={vehicle.slug} limit={3} title="Recently viewed" />

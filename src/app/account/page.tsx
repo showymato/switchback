@@ -8,12 +8,14 @@ import { Reveal } from "@/components/motion/Reveal";
 import { EmptyState, Eyebrow, Panel, PanelLink, Row, StatCard, StatGrid, StatusBadge } from "@/components/dashboard/ui";
 import { formatDateTimeIst } from "@/lib/format";
 
-const UPCOMING_STATUSES = ["pending_checkout", "awaiting_payment", "confirmed", "pickup_in_progress", "active"];
+const UPCOMING_STATUSES = ["confirmed", "pending_partner_confirmation", "pickup_in_progress", "active", "return_in_progress"];
 
 export default async function AccountOverviewPage() {
   const user = await requireUser();
   const bookings = await listBookingsForCustomer(user.id);
-  const upcoming = bookings.filter((b) => UPCOMING_STATUSES.includes(b.booking.status));
+  const upcoming = bookings
+    .filter((b) => UPCOMING_STATUSES.includes(b.booking.status))
+    .sort((a, b) => a.booking.startsAt.getTime() - b.booking.startsAt.getTime());
   const completed = bookings.filter((b) => b.booking.status === "completed").length;
   const next = upcoming[0];
 
@@ -38,7 +40,9 @@ export default async function AccountOverviewPage() {
             </h1>
             <p className="mt-3 max-w-md text-sm text-ivory/75">
               {next
-                ? `Your next ride: ${next.vehicle.make} ${next.vehicle.model}, ${formatDateTimeIst(next.booking.startsAt)}.`
+                ? next.booking.status === "active" || next.booking.status === "return_in_progress"
+                  ? `You have the ${next.vehicle.make} ${next.vehicle.model} until ${formatDateTimeIst(next.booking.endsAt)}.`
+                  : `Your next ride: ${next.vehicle.make} ${next.vehicle.model}, ${formatDateTimeIst(next.booking.startsAt)}.`
                 : "No trips on the calendar yet. The road always asks for one more turn."}
             </p>
           </div>
@@ -62,7 +66,7 @@ export default async function AccountOverviewPage() {
         <StatCard index={1} label="Total bookings" value={bookings.length} href="/account/bookings" />
         <StatCard index={2} label="Upcoming" value={upcoming.length} tone="navy" delay={0.04} />
         <StatCard index={3} label="Completed trips" value={completed} delay={0.08} />
-        <StatCard index={4} label="Need help?" value="Support" hint="Open a case from any booking" href="/account/support" tone="orange" delay={0.12} />
+        <StatCard index={4} label="Need help?" value="Support" hint="Open a request any time" href="/account/support" tone="orange" delay={0.12} />
       </StatGrid>
 
       {upcoming.length === 0 ? (
@@ -80,7 +84,7 @@ export default async function AccountOverviewPage() {
           {upcoming.map(({ booking, vehicle, partner }) => (
             <Row
               key={booking.id}
-              href={booking.status === "pending_checkout" || booking.status === "awaiting_payment" ? `/checkout/${booking.id}` : `/account/bookings/${booking.id}`}
+              href={`/account/bookings/${booking.id}`}
               leading={
                 <span className="hidden size-10 shrink-0 items-center justify-center rounded-[3px] bg-dust text-navy sm:flex">
                   <CalendarClock className="size-4" strokeWidth={1.75} />

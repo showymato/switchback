@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/utils";
 import { motion, useReducedMotion, type Variants } from "motion/react";
 
 /**
@@ -36,7 +37,7 @@ export function Reveal({
 
   return (
     <MotionTag
-      className={className}
+      className={cn("scroll-reveal", className)}
       initial="hidden"
       whileInView="visible"
       viewport={{ once: true, margin: "-80px" }}
@@ -60,7 +61,7 @@ export function RevealGroup({
   const reduceMotion = useReducedMotion();
   return (
     <motion.div
-      className={className}
+      className={cn("scroll-reveal", className)}
       initial="hidden"
       whileInView="visible"
       viewport={{ once: true, margin: "-80px" }}

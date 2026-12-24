@@ -1,21 +1,25 @@
-import { requireRole } from "@/lib/auth";
-import { getPartnerForOwner, getPartnerLedgerSummary } from "@/server/queries/partners";
+import { requirePartnerPage } from "@/server/partnerAccess";
+import { getPartnerLedgerSummary, listPartnerPayouts } from "@/server/queries/partners";
+import { Button } from "@/components/ui/button";
 import { formatDateTimeIst, formatPaise, titleCase } from "@/lib/format";
 import { EmptyState, PageHeader, Panel, Row, StatCard, StatGrid } from "@/components/dashboard/ui";
 
 export default async function PartnerEarningsPage() {
-  const user = await requireRole("partner_owner", "partner_staff");
-  const partner = await getPartnerForOwner(user.id);
-  if (!partner) return null;
+  const { partner } = await requirePartnerPage("finance");
 
-  const { totals, balance, entries } = await getPartnerLedgerSummary(partner.id);
+  const [{ totals, balance, entries }, payouts] = await Promise.all([getPartnerLedgerSummary(partner.id), listPartnerPayouts(partner.id)]);
 
   return (
     <div>
       <PageHeader
         eyebrow="Ledger"
         title="Earnings"
-        description="This balance accrues as bookings are paid; it is not yet a scheduled payout. Payout runs are managed by an admin and marked on this ledger when processed."
+        description="Your balance grows as bookings are paid and drops when a refund or payout is recorded. GOibex pays out by bank transfer and records the reference here."
+        actions={
+          <Button render={<a href="/partner/earnings/statement" download />} nativeButton={false} variant="outline">
+            Download statement
+          </Button>
+        }
       />
 
       <StatGrid className="mb-6">
@@ -24,6 +28,14 @@ export default async function PartnerEarningsPage() {
           <StatCard key={type} index={i + 2} label={titleCase(type)} value={formatPaise(amount)} delay={(i + 1) * 0.04} />
         ))}
       </StatGrid>
+
+      {payouts.length > 0 && (
+        <Panel title="Payouts" bodyClassName="p-0" className="mb-1">
+          {payouts.map((p) => (
+            <Row key={p.id} title={`Bank reference ${p.reference ?? "not recorded"}`} meta={formatDateTimeIst(p.processedAt ?? p.createdAt)} aside={<span className="font-heading text-base tabular-nums">{formatPaise(p.amountPaise)}</span>} />
+          ))}
+        </Panel>
+      )}
 
       {entries.length === 0 ? (
         <EmptyState title="No ledger entries yet" body="Entries are added as bookings are paid, refunded or paid out." />

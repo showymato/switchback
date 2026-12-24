@@ -31,6 +31,7 @@ export interface RadarVehicle extends VehicleCardData {
   location: { lat: number; lng: number } | null;
   pickupName: string | null;
   pickupLocationId: string | null;
+  pickupAddress: string | null;
 }
 
 type Sheet = "peek" | "half" | "full";
@@ -315,6 +316,7 @@ export function RadarExperience({
             {selectedVehicles[0].partnerName}
             {selectedVehicles[0].distanceKm != null && ` · ~${formatKm(selectedVehicles[0].distanceKm)} straight line`}
           </p>
+          {selectedVehicles[0].pickupAddress && <p className="mt-0.5 text-[12.5px] text-asphalt/80">{selectedVehicles[0].pickupAddress}</p>}
         </div>
         <button type="button" onClick={() => setSelectedPoint(null)} aria-label="Close preview" className="inline-flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-ivory-deep">
           <X className="size-4" />
@@ -324,7 +326,7 @@ export function RadarExperience({
         {selectedVehicles.map((v) => (
           <li key={v.vehicle.id} className="flex gap-3 p-3">
             <div className="h-[68px] w-[92px] shrink-0 overflow-hidden rounded-[6px]">
-              <VehicleImage fileKey={v.images[0]?.fileKey} category={v.vehicle.category as VehicleCategory} caption={false} className="h-full w-full object-cover" />
+              <VehicleImage fileKey={v.images[0]?.thumbKey ?? v.images[0]?.fileKey} category={v.vehicle.category as VehicleCategory} caption={false} className="h-full w-full object-cover" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate font-heading text-[15px]">
@@ -420,8 +422,8 @@ export function RadarExperience({
   // ================================================================= desktop
   if (desktop) {
     return (
-      <div className={cn("grid h-[calc(100svh-var(--header-h))] grid-cols-[minmax(460px,46%)_1fr]", navPending && "cursor-progress")}>
-        <div className="flex min-h-0 flex-col border-r border-asphalt/10">
+      <div className={cn("grid h-[calc(100svh-var(--header-h))] grid-cols-1 lg:grid-cols-[minmax(460px,46%)_1fr]", navPending && "cursor-progress")}>
+        <div className="flex min-h-0 min-w-0 flex-col border-r border-asphalt/10">
           <div className="space-y-4 border-b border-asphalt/10 px-6 pb-5 pt-6 xl:px-8">
             <div className="flex items-end justify-between gap-4">
               <div>
@@ -444,7 +446,7 @@ export function RadarExperience({
             <div className="mt-5">{list}</div>
           </div>
         </div>
-        <div className="relative min-h-0">
+        <div className="relative min-h-0 max-lg:hidden">
           {mapEl}
           {mapOverlays}
           <div className="pointer-events-none absolute bottom-8 left-5 z-10 flex">
@@ -461,6 +463,7 @@ export function RadarExperience({
   const sheetH = vh * 0.88;
   return (
     <div className="relative h-[calc(100svh-var(--header-h))] overflow-hidden">
+      <h1 className="sr-only">GOibex Radar: rentals on the map</h1>
       <div className="absolute inset-0" aria-hidden={mobileView === "list"}>
         {mapEl}
         {mapOverlays}

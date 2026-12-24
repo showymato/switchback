@@ -4,6 +4,7 @@ import { VehicleResultsPage, type SearchParams } from "@/components/vehicles/Veh
 export const metadata: Metadata = {
   title: "SUV & 4×4 rentals in Himachal",
   description: "Browse verified self-drive SUV rentals in Himachal with transparent pricing and refundable deposits.",
+  alternates: { canonical: "/suvs" },
 };
 
 export default function SuvsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {

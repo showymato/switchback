@@ -1,3 +1,5 @@
+> Kept for history. See [QA_REPORT.md](QA_REPORT.md) for the current state.
+
 # Test report
 
 Everything below was actually executed in this environment on 2026-10-24, not predicted or

@@ -27,14 +27,14 @@ export function CategoryCatalogue({
     <section aria-labelledby="categories-title" className="mx-auto max-w-[1400px] px-4 py-24 sm:px-6 lg:px-10 lg:py-32">
       <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
         <Reveal>
-          <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-olive-ink">01 — The fleet</p>
+          <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-olive-ink">The fleet</p>
           <h2 id="categories-title" className="mt-3 font-display text-[clamp(2.2rem,5vw,4.2rem)]">
             Two wheels or four.
           </h2>
         </Reveal>
         <Reveal delay={0.1}>
           <p className="max-w-sm text-[15.5px] leading-relaxed text-olive-ink">
-            Find your ride, take the keys and go. Every vehicle belongs to a partner we’ve reviewed — and every price
+            Find your ride, take the keys and go. Every vehicle belongs to a partner we’ve reviewed, and every price
             you see is what checkout charges.
           </p>
         </Reveal>

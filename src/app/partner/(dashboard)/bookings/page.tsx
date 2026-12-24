@@ -1,12 +1,10 @@
-import { requireRole } from "@/lib/auth";
-import { getPartnerForOwner, listPartnerBookings } from "@/server/queries/partners";
+import { requirePartnerPage } from "@/server/partnerAccess";
+import { listPartnerBookings } from "@/server/queries/partners";
 import { EmptyState, PageHeader, Row, RowList, StatusBadge } from "@/components/dashboard/ui";
 import { formatDateTimeIst } from "@/lib/format";
 
 export default async function PartnerBookingsPage() {
-  const user = await requireRole("partner_owner", "partner_staff");
-  const partner = await getPartnerForOwner(user.id);
-  if (!partner) return null;
+  const { partner } = await requirePartnerPage("bookings");
 
   const bookings = await listPartnerBookings(partner.id);
 

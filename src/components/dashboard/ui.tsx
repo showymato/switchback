@@ -87,22 +87,22 @@ export function StatCard({
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <span className={cn("technical-label", tone === "default" ? "text-muted-foreground" : tone === "orange" ? "text-asphalt/75" : "text-ivory/70")}>{label}</span>
+        <span className={cn("technical-label", tone === "default" ? "text-muted-foreground" : tone === "orange" ? "text-asphalt" : "text-ivory/70")}>{label}</span>
         {index !== undefined && (
-          <span className={cn("technical-label", tone === "default" ? "text-olive-ink" : tone === "orange" ? "text-asphalt/60" : "text-ivory/60")}>
+          <span className={cn("technical-label", tone === "default" ? "text-olive-ink" : tone === "orange" ? "text-asphalt" : "text-ivory/60")}>
             {String(index).padStart(2, "0")}
           </span>
         )}
       </div>
       <div>
         <div className="font-heading text-[clamp(1.6rem,1.3rem+1.2vw,2.4rem)] leading-none tabular-nums">{value}</div>
-        {hint && <div className={cn("mt-2 text-xs", tone === "default" ? "text-muted-foreground" : tone === "orange" ? "text-asphalt/75" : "text-ivory/70")}>{hint}</div>}
+        {hint && <div className={cn("mt-2 text-xs", tone === "default" ? "text-muted-foreground" : tone === "orange" ? "text-asphalt" : "text-ivory/70")}>{hint}</div>}
       </div>
       {href && (
         <ArrowUpRight
           className={cn(
             "absolute bottom-4 right-4 size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5",
-            tone === "default" ? "text-foreground/40" : tone === "orange" ? "text-asphalt/70" : "text-ivory/70"
+            tone === "default" ? "text-muted-foreground" : tone === "orange" ? "text-asphalt" : "text-ivory/70"
           )}
         />
       )}
@@ -304,6 +304,26 @@ const STATUS_TONES: Record<string, "ok" | "pending" | "danger" | "active"> = {
   payment_failed: "danger",
   suspended: "danger",
   disputed: "danger",
+  refund_failed: "danger",
+  changes_required: "danger",
+  needs_review: "danger",
+  escalated: "danger",
+  no_show: "danger",
+  paused: "pending",
+  awaiting_customer: "pending",
+  waiting_on_customer: "pending",
+  waiting_on_partner: "pending",
+  refund_pending: "pending",
+  processing: "pending",
+  refund_processing: "pending",
+  deduction_proposed: "pending",
+  return_inspection: "active",
+  held: "active",
+  refunded: "ok",
+  active_account: "ok",
+  blocked: "danger",
+  hidden: "danger",
+  partially_refunded: "ok",
 };
 
 /** Status chip with a tone derived from the status value (green / orange / red / navy). */

@@ -68,6 +68,12 @@ export const reviews = pgTable("reviews", {
     .references(() => users.id),
   rating: integer("rating").notNull(),
   comment: text("comment"),
+  aspects: jsonb("aspects").$type<Record<string, number>>().notNull().default(sql`'{}'::jsonb`),
+  partnerResponse: text("partner_response"),
+  partnerRespondedAt: timestamp("partner_responded_at", { withTimezone: true }),
+  reportedAt: timestamp("reported_at", { withTimezone: true }),
+  reportReason: text("report_reason"),
+  moderationNote: text("moderation_note"),
   isPublished: boolean("is_published").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

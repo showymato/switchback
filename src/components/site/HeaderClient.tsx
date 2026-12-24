@@ -100,7 +100,7 @@ export function HeaderClient({ account }: { account: AccountLink }) {
       </a>
       <header
         className={cn(
-          "fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,border-color] duration-300",
+          "fixed inset-x-0 top-0 z-50 print:hidden transition-[background-color,box-shadow,border-color] duration-300",
           transparent
             ? "border-b border-transparent bg-transparent"
             : "border-b border-asphalt/10 bg-ivory/92 shadow-[0_1px_0_rgba(25,28,25,0.02)] backdrop-blur-md"

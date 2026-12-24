@@ -1,6 +1,6 @@
-import { and, eq, lt, gt, inArray } from "drizzle-orm";
-import type { DbClient } from "@/db";
-import { availabilityBlocks, bookings } from "@/db/schema";
+import { and, eq, lt, gt, inArray, type SQL } from "drizzle-orm";
+import { db, type DbClient, type Tx } from "@/db";
+import { availabilityBlocks, bookings, bookingStatusEvents, vehicles } from "@/db/schema";
 
 // Statuses that occupy a vehicle's calendar — kept in sync with the partial exclusion
 // constraint in drizzle/0001_booking_overlap_guard.sql. If you change one, change both.
@@ -21,16 +21,34 @@ export const OCCUPYING_STATUSES = [
  * dependency on a cron running on time (acceptance test #27).
  */
 export async function releaseExpiredHolds(tx: DbClient, vehicleId: string) {
-  await tx
+  await expireHolds(tx, eq(bookings.vehicleId, vehicleId));
+}
+
+async function expireHolds(tx: DbClient, scope?: SQL) {
+  const expired = await tx
     .update(bookings)
     .set({ status: "expired", updatedAt: new Date() })
-    .where(
-      and(
-        eq(bookings.vehicleId, vehicleId),
-        inArray(bookings.status, ["pending_checkout", "awaiting_payment"]),
-        lt(bookings.holdExpiresAt, new Date())
-      )
-    );
+    .where(and(scope, inArray(bookings.status, ["pending_checkout", "awaiting_payment"]), lt(bookings.holdExpiresAt, new Date())))
+    .returning({ id: bookings.id });
+  if (expired.length > 0) {
+    await tx
+      .insert(bookingStatusEvents)
+      .values(expired.map((b) => ({ bookingId: b.id, toStatus: "expired" as const, actorRole: "system", reason: "Hold ended before payment" })));
+  }
+  return expired.length;
+}
+
+/** Scheduled sweep, so history reads correctly even for vehicles nobody tries to book again. */
+export function releaseAllExpiredHolds() {
+  return db.transaction((tx) => expireHolds(tx));
+}
+
+/**
+ * Bookings are guarded by a database constraint, but partner blocks live in another table.
+ * Taking this lock before adding either one makes the two checks happen one after the other.
+ */
+export async function lockVehicle(tx: Tx, vehicleId: string) {
+  await tx.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.id, vehicleId)).for("update");
 }
 
 export async function hasMaintenanceOverlap(tx: DbClient, vehicleId: string, startsAt: Date, endsAt: Date) {
@@ -70,7 +88,7 @@ export async function isVehicleAvailable(tx: DbClient, vehicleId: string, starts
   if (overlapping.length > 0) return { available: false, reason: "Already booked for part of this period." };
 
   if (await hasMaintenanceOverlap(tx, vehicleId, startsAt, endsAt)) {
-    return { available: false, reason: "Unavailable (maintenance) for part of this period." };
+    return { available: false, reason: "Blocked by the partner for part of this period." };
   }
 
   return { available: true as const };

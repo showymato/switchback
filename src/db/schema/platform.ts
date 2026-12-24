@@ -8,6 +8,14 @@ export const notifications = pgTable("notifications", {
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   channel: text("channel").notNull().default("email"),
+  /** Same event for the same person is stored once. */
+  dedupeKey: text("dedupe_key").unique(),
+  body: text("body").notNull().default(""),
+  href: text("href"),
+  status: text("status").$type<"queued" | "sent" | "failed" | "skipped">().notNull().default("queued"),
+  attempts: integer("attempts").notNull().default(0),
+  nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+  readAt: timestamp("read_at", { withTimezone: true }),
   template: text("template").notNull(),
   subject: text("subject").notNull(),
   payload: jsonb("payload").notNull().default(sql`'{}'::jsonb`),
@@ -47,4 +55,38 @@ export const systemSettings = pgTable("system_settings", {
   value: jsonb("value").notNull(),
   updatedByUserId: uuid("updated_by_user_id").references(() => users.id),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** "Tell me when" and "find me a vehicle" requests for places or dates without inventory. */
+export const locationRequests = pgTable("location_requests", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  town: text("town").notNull(),
+  kind: text("kind").$type<"notify" | "vehicle_request">().notNull().default("notify"),
+  name: text("name"),
+  email: text("email").notNull(),
+  phone: text("phone"),
+  category: text("category"),
+  startsOn: text("starts_on"),
+  endsOn: text("ends_on"),
+  message: text("message"),
+  consentText: text("consent_text").notNull(),
+  consentedAt: timestamp("consented_at", { withTimezone: true }).notNull().defaultNow(),
+  handledAt: timestamp("handled_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Fixed-window counters. Keys are hashed, so no address or email is stored here. */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull().default(0),
+  resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+});
+
+/** Product funnel counts. Deliberately holds no user, session, device or IP information. */
+export const analyticsEvents = pgTable("analytics_events", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  town: text("town"),
+  category: text("category"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

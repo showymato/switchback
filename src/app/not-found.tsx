@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Page not found" };
 
-export default function NotFound() {
+export default async function NotFound() {
+  // Rendered per request: a prebuilt page would carry no script nonce and its scripts would be blocked.
+  await connection();
   return (
     <main className="mx-auto flex min-h-[70vh] w-full max-w-xl flex-1 flex-col justify-center px-4 py-32 sm:px-6">
       <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-olive-ink">404</p>

@@ -9,13 +9,13 @@ export default function HowItWorksPage() {
       <ol className="list-decimal space-y-4 pl-5">
         <li>
           <strong>Search.</strong> Pick a category and your pickup/return dates. We only show vehicles that are
-          actually free for that exact window — availability is checked against live bookings and partner
-          maintenance blocks, not a static calendar.
+          actually free for that exact window. We check
+          live bookings and the days partners have blocked.
         </li>
         <li>
           <strong>Review the full price.</strong> Each listing and the checkout page show the same breakdown:
-          rental cost, any delivery charge, the refundable deposit, and included mileage. There&apos;s no separate
-          number revealed at pickup.
+          rental cost, any delivery charge, the refundable deposit, and included mileage. Nothing
+          is added at pickup.
         </li>
         <li>
           <strong>Reserve.</strong> Starting checkout holds the vehicle for 15 minutes while you pay, so someone
@@ -23,15 +23,15 @@ export default function HowItWorksPage() {
         </li>
         <li>
           <strong>Pay.</strong> Payment is processed through our payment provider. We only mark a booking confirmed
-          after the payment is verified — never just because your browser reached a &quot;success&quot; page.
+          after the payment itself is verified.
         </li>
         <li>
-          <strong>Pickup.</strong> Bring your driving licence and a government photo ID. Your partner records a
+          <strong>Pickup.</strong> Bring your original driving licence and one photo ID. Your partner records a
           handover checklist (odometer, fuel/charge level, existing condition) before handing over the keys.
         </li>
         <li>
           <strong>Return.</strong> The partner records a return checklist. Your deposit is reconciled against that
-          checklist — if there&apos;s a disputed charge, you can raise it from your account.
+          checklist. You see evidence for any deduction, and can dispute it from your account.
         </li>
       </ol>
     </StaticPage>

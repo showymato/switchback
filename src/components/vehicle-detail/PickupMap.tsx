@@ -30,7 +30,7 @@ export function PickupMap({ point }: { point: MapPoint }) {
   return (
     <div ref={holder} className="relative aspect-[16/9] overflow-hidden rounded-[8px] bg-ivory-deep ring-1 ring-asphalt/[0.06]">
       <div aria-hidden className="contours absolute inset-0 text-olive/25" />
-      {visible && <RadarMap points={[point]} interactive="preview" selectedPointId={point.id} />}
+      {visible && <RadarMap points={[point]} interactive="preview" selectedPointId={point.id} failedText="The map couldn’t load. The address and directions are next to it." />}
     </div>
   );
 }

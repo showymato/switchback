@@ -4,10 +4,13 @@ import { List, Map as MapIcon, X } from "lucide-react";
 import { VehicleCard } from "./VehicleCard";
 import { BookingModule } from "@/components/search/BookingModule";
 import { ResultsFilters, SortSelect } from "@/components/results/ResultsFilters";
-import { filtersFromSearch, getPickupAreas, searchVehicles } from "@/server/queries/vehicles";
+import { LocationRequest } from "@/components/site/LocationRequest";
+import { track } from "@/server/services/analytics";
+import { filtersFromSearch, getListedMakes, getPickupAreas, searchVehicles } from "@/server/queries/vehicles";
 import {
   CATEGORIES,
   CATEGORY_LABEL,
+  dateProblem,
   durationHours,
   formatDuration,
   parseSearch,
@@ -17,6 +20,8 @@ import {
 } from "@/lib/search";
 import { formatDay, splitDateTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+
+const NO_MORE_FILTERS = { fuel: undefined, make: undefined, maxDeposit: undefined, maxTotal: undefined, minEngine: undefined, minYear: undefined, minKm: undefined, minRating: undefined } satisfies Partial<SearchState>;
 
 export type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -53,16 +58,20 @@ export async function VehicleResultsPage({
   const linkState = (s: SearchState): SearchState => (forcedCategory ? { ...s, category: undefined } : s);
   const href = (patch: Partial<SearchState>) => searchHref(basePath, linkState({ ...state, ...patch }));
 
+  track("search", { town: state.town, category: state.category });
   const hours = durationHours(state.startsAt, state.endsAt);
-  const dateRangeInvalid = Boolean(state.startsAt && state.endsAt && hours == null);
+  const badDates = dateProblem(state.startsAt, state.endsAt);
+  const dateRangeInvalid = badDates !== null;
 
   let results: Awaited<ReturnType<typeof searchVehicles>> = [];
   let areas: Awaited<ReturnType<typeof getPickupAreas>> = [];
+  let makes: string[] = [];
   let loadError = false;
   try {
-    [results, areas] = await Promise.all([
+    [results, areas, makes] = await Promise.all([
       dateRangeInvalid ? Promise.resolve([]) : searchVehicles(filtersFromSearch(state)),
       getPickupAreas(),
+      getListedMakes(state.category),
     ]);
   } catch (err) {
     // Let Next's own control-flow errors (dynamic rendering, notFound) through.
@@ -89,6 +98,20 @@ export async function VehicleResultsPage({
   if (state.minSeats != null) chips.push({ label: `${state.minSeats}+ seats`, href: href({ minSeats: undefined }) });
   if (state.fourByFour) chips.push({ label: "4×4", href: href({ fourByFour: undefined }) });
   if (state.delivery) chips.push({ label: "Hotel delivery", href: href({ delivery: undefined }) });
+  const more: [keyof SearchState, (v: number | string) => string][] = [
+    ["fuel", (v) => String(v)[0].toUpperCase() + String(v).slice(1)],
+    ["make", String],
+    ["maxDeposit", (v) => `Deposit up to ₹${v.toLocaleString("en-IN")}`],
+    ["maxTotal", (v) => `Trip up to ₹${v.toLocaleString("en-IN")}`],
+    ["minEngine", (v) => `${v} cc or more`],
+    ["minYear", (v) => `${v} or newer`],
+    ["minKm", (v) => `${v}+ km a day`],
+    ["minRating", (v) => `Rated ${v}+`],
+  ];
+  for (const [key, label] of more) {
+    const value = state[key] as number | string | undefined;
+    if (value != null) chips.push({ label: label(value), href: href({ [key]: undefined }) });
+  }
   const filterCount = chips.length;
   const townEmpty = !loadError && Boolean(state.town) && !areas.some((a) => a.town === state.town);
 
@@ -97,7 +120,7 @@ export async function VehicleResultsPage({
   const dateSummary =
     start && end && hours != null
       ? `${formatDay(start)} – ${formatDay(end)} · ${formatDuration(hours)}`
-      : "Any dates — add dates to check availability";
+      : "Any dates. Add yours to check availability";
 
   return (
     <div className="mx-auto max-w-[1400px] px-4 pb-24 pt-8 sm:px-6 lg:px-10 lg:pt-10">
@@ -150,6 +173,7 @@ export async function VehicleResultsPage({
         <ResultsFilters
           state={linkState(state)}
           areas={areas}
+          makes={makes}
           basePath={basePath}
           forcedCategory={Boolean(forcedCategory)}
           activeCount={filterCount}
@@ -191,7 +215,7 @@ export async function VehicleResultsPage({
                 </Chip>
               ))}
               <Link
-                href={href({ town: undefined, area: undefined, near: undefined, minPrice: undefined, maxPrice: undefined, transmission: undefined, minSeats: undefined, fourByFour: undefined, delivery: undefined, sort: undefined })}
+                href={href({ town: undefined, area: undefined, near: undefined, minPrice: undefined, maxPrice: undefined, transmission: undefined, minSeats: undefined, fourByFour: undefined, delivery: undefined, sort: undefined, ...NO_MORE_FILTERS })}
                 scroll={false}
                 className="ml-1 text-[13px] font-medium text-olive-ink underline underline-offset-4 hover:text-asphalt"
               >
@@ -202,7 +226,7 @@ export async function VehicleResultsPage({
 
           {dateRangeInvalid && (
             <p role="alert" className="mt-5 rounded-[8px] border border-expedition/40 bg-expedition/10 px-4 py-3 text-[14px] text-asphalt">
-              Return must be after pickup. Adjust your dates above.
+              {badDates}
             </p>
           )}
 
@@ -216,10 +240,10 @@ export async function VehicleResultsPage({
           ) : results.length === 0 && !dateRangeInvalid ? (
             <div className="relative isolate mt-8 overflow-hidden rounded-[10px] border border-asphalt/10 bg-card px-6 py-14 text-center sm:px-10">
               <div aria-hidden className="contours absolute inset-0 -z-10 text-alpine opacity-[0.06]" />
-              <p className="font-display text-[clamp(1.6rem,3vw,2.2rem)]">{townEmpty ? `No vehicles in ${state.town} yet.` : "Nothing matches — yet."}</p>
+              <p className="font-display text-[clamp(1.6rem,3vw,2.2rem)]">{townEmpty ? `No vehicles in ${state.town} yet.` : "Nothing matches yet."}</p>
               <p className="mx-auto mt-3 max-w-md text-[14.5px] text-olive-ink">
                 {townEmpty
-                  ? "We’re looking for our first rental partner here. You can browse the rest of Himachal, or list your own vehicles."
+                  ? "No rental partner is live here today. Look elsewhere in Himachal, or leave your email below and we’ll tell you when that changes."
                   : hours != null
                   ? "Every vehicle that fits these filters is booked or unavailable for those dates. Try one of these:"
                   : "No listed vehicle fits all of these filters. Try one of these:"}
@@ -246,18 +270,23 @@ export async function VehicleResultsPage({
                   </Link>
                 )}
                 {filterCount > 0 && !townEmpty && (
-                  <Link href={href({ minPrice: undefined, maxPrice: undefined, transmission: undefined, minSeats: undefined, fourByFour: undefined, delivery: undefined })} className="inline-flex h-10 items-center rounded-[6px] bg-alpine px-4 text-[14px] font-semibold text-ivory">
+                  <Link href={href({ minPrice: undefined, maxPrice: undefined, transmission: undefined, minSeats: undefined, fourByFour: undefined, delivery: undefined, ...NO_MORE_FILTERS })} className="inline-flex h-10 items-center rounded-[6px] bg-alpine px-4 text-[14px] font-semibold text-ivory">
                     Clear filters
                   </Link>
                 )}
               </div>
+              {townEmpty && state.town && (
+                <div className="mx-auto mt-10 max-w-lg border-t border-asphalt/10 pt-8 text-left">
+                  <LocationRequest town={state.town} category={state.category} startsOn={start} endsOn={end} />
+                </div>
+              )}
             </div>
           ) : (
             <ul className="mt-6 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
               {results.map((item, i) => (
                 <li key={item.vehicle.id}>
                   <VehicleCard
-                    data={{ ...item, images: item.images.map((img) => ({ fileKey: img.fileKey })) }}
+                    data={{ ...item, images: item.images.map((img) => ({ fileKey: img.fileKey, thumbKey: img.thumbKey })) }}
                     search={state}
                     priority={i < 3}
                   />

@@ -12,7 +12,9 @@ import { getTown, type Town } from "@/lib/himachal";
 export const CATEGORIES = ["motorcycle", "scooter", "car", "suv"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-export const SORTS = ["recommended", "price_asc", "price_desc", "distance"] as const;
+export const SORTS = ["recommended", "price_asc", "price_desc", "distance", "deposit_asc", "rating"] as const;
+export const FUELS = ["petrol", "diesel", "electric", "hybrid"] as const;
+export type Fuel = (typeof FUELS)[number];
 export type Sort = (typeof SORTS)[number];
 
 export interface SearchState {
@@ -27,6 +29,16 @@ export interface SearchState {
   minSeats?: number;
   fourByFour?: boolean;
   delivery?: boolean;
+  fuel?: Fuel;
+  make?: string;
+  maxDeposit?: number;
+  minEngine?: number;
+  minYear?: number;
+  /** Kilometres included per day. Vehicles without a limit always match. */
+  minKm?: number;
+  minRating?: number;
+  /** Whole-trip rental in rupees; only applied once dates are chosen. */
+  maxTotal?: number;
   sort?: Sort;
   /** "lat,lng" — only ever set from the visitor's own geolocation or a map pin they chose. */
   near?: { lat: number; lng: number };
@@ -76,6 +88,14 @@ export function parseSearch(params: RawParams): SearchState {
     minSeats: positiveInt(get(params, "minSeats")),
     fourByFour: get(params, "fourByFour") === "1",
     delivery: get(params, "delivery") === "1",
+    fuel: FUELS.find((f) => f === get(params, "fuel")),
+    make: get(params, "make")?.slice(0, 60),
+    maxDeposit: positiveInt(get(params, "maxDeposit")),
+    minEngine: positiveInt(get(params, "minEngine")),
+    minYear: positiveInt(get(params, "minYear")),
+    minKm: positiveInt(get(params, "minKm")),
+    minRating: positiveInt(get(params, "minRating")),
+    maxTotal: positiveInt(get(params, "maxTotal")),
     sort: SORTS.includes(sort as Sort) ? (sort as Sort) : undefined,
     near: nearPoint,
   };
@@ -94,6 +114,9 @@ export function toSearchParams(state: SearchState): URLSearchParams {
   if (state.minSeats != null) p.set("minSeats", String(state.minSeats));
   if (state.fourByFour) p.set("fourByFour", "1");
   if (state.delivery) p.set("delivery", "1");
+  for (const key of ["fuel", "make", "maxDeposit", "minEngine", "minYear", "minKm", "minRating", "maxTotal"] as const) {
+    if (state[key] != null) p.set(key, String(state[key]));
+  }
   if (state.sort && state.sort !== "recommended") p.set("sort", state.sort);
   if (state.near) p.set("near", `${state.near.lat.toFixed(3)},${state.near.lng.toFixed(3)}`);
   return p;
@@ -103,6 +126,19 @@ export function searchHref(path: string, state: SearchState): string {
   const qs = toSearchParams(state).toString();
   return qs ? `${path}?${qs}` : path;
 }
+
+/** Why these dates can't be searched, or null. The same rules are enforced again at booking. */
+export function dateProblem(startsAt?: string, endsAt?: string, now = new Date()): string | null {
+  const s = parseIst(startsAt);
+  const e = parseIst(endsAt);
+  if (!s || !e) return null;
+  if (e <= s) return "Return must be after pickup. Change your dates above.";
+  if (s < now) return "That pickup time has passed. Choose a later one above.";
+  if (e.getTime() - s.getTime() > MAX_RENTAL_DAYS * 86_400_000) return `Bookings can be up to ${MAX_RENTAL_DAYS} days. Shorten your dates above.`;
+  return null;
+}
+
+export const MAX_RENTAL_DAYS = 30;
 
 /** IST wall-clock string → absolute Date. India has no DST, so +05:30 is exact. */
 export function parseIst(value: string | undefined): Date | undefined {

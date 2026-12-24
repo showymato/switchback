@@ -1,86 +1,40 @@
 "use client";
 
-import { useActionState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { TownSelect } from "./TownSelect";
+import Link from "next/link";
+import { ActionForm, CheckField, Field } from "@/components/forms/ActionForm";
 import { applyAsPartnerAction } from "@/server/actions/partner";
-import type { ActionResult } from "@/server/actions/auth";
-
-const initialState: ActionResult | null = null;
+import { TownSelect } from "./TownSelect";
 
 export function ApplyForm() {
-  const [state, formAction, pending] = useActionState(applyAsPartnerAction, initialState);
-
   return (
-    <form action={formAction} className="space-y-6">
-      {state && !state.ok && <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{state.error}</p>}
-
-      <div>
-        <h2 className="font-medium text-foreground">Your account</h2>
-        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="fullName">Your full name</Label>
-            <Input id="fullName" name="fullName" required />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" name="email" type="email" required />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="phone">Your phone</Label>
-            <Input id="phone" name="phone" required />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="password">Password</Label>
-            <Input id="password" name="password" type="password" minLength={8} required />
-          </div>
+    <ActionForm action={applyAsPartnerAction} submit="Create partner account" pendingLabel="Creating account…" className="space-y-7">
+      <fieldset>
+        <legend className="font-heading text-lg">Your account</legend>
+        <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+          <Field name="fullName" label="Your full name" autoComplete="name" required />
+          <Field name="email" label="Email" type="email" autoComplete="email" required />
+          <Field name="phone" label="Your phone" type="tel" autoComplete="tel" required />
+          <Field name="password" label="Password" type="password" autoComplete="new-password" hint="At least 10 characters" minLength={10} required />
         </div>
-      </div>
-
-      <div>
-        <h2 className="font-medium text-foreground">Business details</h2>
-        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="businessName">Business name</Label>
-            <Input id="businessName" name="businessName" required />
-          </div>
+      </fieldset>
+      <fieldset>
+        <legend className="font-heading text-lg">Your business</legend>
+        <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+          <Field name="businessName" label="Business name" autoComplete="organization" className="sm:col-span-2" required />
+          <Field name="contactPhone" label="Business phone" type="tel" required />
           <div className="space-y-1.5">
-            <Label htmlFor="contactPhone">Business phone</Label>
-            <Input id="contactPhone" name="contactPhone" required />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="city">Town</Label>
+            <label htmlFor="city" className="text-sm font-medium">Town</label>
             <TownSelect id="city" name="city" />
           </div>
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="addressLine1">Business address</Label>
-            <Input id="addressLine1" name="addressLine1" required />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="gstin">GSTIN (if registered)</Label>
-            <Input id="gstin" name="gstin" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="panNumber">PAN</Label>
-            <Input id="panNumber" name="panNumber" />
-          </div>
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="rentalSchemeLicenceNumber">Rent-a-Vehicle scheme licence number (if held)</Label>
-            <Input id="rentalSchemeLicenceNumber" name="rentalSchemeLicenceNumber" />
-          </div>
+          <Field name="addressLine1" label="Business address" className="sm:col-span-2" required />
+          <Field name="gstin" label="GSTIN" hint="Only if you are registered" maxLength={15} />
+          <Field name="panNumber" label="Business PAN" hint="Optional" maxLength={10} />
+          <Field name="rentalSchemeLicenceNumber" label="Rental licence number" hint="If you have one. You upload the licence in the next step." className="sm:col-span-2" />
         </div>
-      </div>
-
-      <p className="text-xs text-muted-foreground">
-        By applying you agree to GOibex&apos;s partner terms and commission structure, shown in full before your
-        first vehicle is published. An admin reviews every application before approval.
-      </p>
-
-      <Button type="submit" disabled={pending} className="w-full sm:w-auto">
-        {pending ? "Submitting..." : "Submit application"}
-      </Button>
-    </form>
+      </fieldset>
+      <CheckField name="acceptTerms">
+        I have read and accept the <Link href="/partner-terms" target="_blank" className="underline">partner terms</Link> and the <Link href="/privacy" target="_blank" className="underline">privacy policy</Link>
+      </CheckField>
+    </ActionForm>
   );
 }

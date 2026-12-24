@@ -85,7 +85,7 @@
   --olive-ink: #565e4a; /* olive dark enough for small text on ivory (AA) */
   --stone: #b8bab1;
   --expedition: #e96a38;
-  --expedition-ink: #b04a1e; /* orange for text on light surfaces (AA) */
+  --expedition-ink: #a8461b; /* orange for text on light surfaces (AA) */
 
   --background: var(--ivory);
   --foreground: var(--asphalt);
@@ -372,4 +372,12 @@
 /* Keep scroll-into-view targets (route changes, #anchors) clear of the fixed header. */
 html {
   scroll-padding-top: var(--header-h);
+}
+
+/* Scroll-in content is never held back from people who ask for less motion, or from paper. */
+@media (prefers-reduced-motion: reduce) {
+  .scroll-reveal { opacity: 1 !important; transform: none !important; }
+}
+@media print {
+  .scroll-reveal { opacity: 1 !important; transform: none !important; }
 }

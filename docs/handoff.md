@@ -1,3 +1,5 @@
+> Kept for history. See [PRODUCTION_CHECKLIST.md](PRODUCTION_CHECKLIST.md) for the current state.
+
 # Handoff — 13 December 2026
 
 Branch: `goibex-phase-1`. **Live** at https://switchback-ashy.vercel.app, with migration `0002_pickup_town` applied.

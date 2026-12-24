@@ -1,14 +1,12 @@
 import Link from "next/link";
-import { requireRole } from "@/lib/auth";
-import { getPartnerForOwner, listPartnerBookings, listPartnerVehicles, getPartnerLedgerSummary } from "@/server/queries/partners";
+import { partnerCan, requirePartnerPage } from "@/server/partnerAccess";
+import { listPartnerBookings, listPartnerVehicles, getPartnerLedgerSummary } from "@/server/queries/partners";
 import { Button } from "@/components/ui/button";
 import { EmptyState, PageHeader, Panel, PanelLink, Row, StatCard, StatGrid, StatusBadge } from "@/components/dashboard/ui";
 import { formatDateTimeIst, formatPaise } from "@/lib/format";
 
 export default async function PartnerDashboardPage() {
-  const user = await requireRole("partner_owner", "partner_staff");
-  const partner = await getPartnerForOwner(user.id);
-  if (!partner) return null;
+  const { partner, role } = await requirePartnerPage();
 
   const vehicles = await listPartnerVehicles(partner.id);
   const bookings = await listPartnerBookings(partner.id);
@@ -33,9 +31,11 @@ export default async function PartnerDashboardPage() {
             <Button render={<Link href="/partner/bookings" />} nativeButton={false} variant="outline">
               Bookings
             </Button>
-            <Button render={<Link href="/partner/vehicles/new" />} nativeButton={false} variant="accent">
-              Add vehicle
-            </Button>
+            {partnerCan(role, "fleet") && (
+              <Button render={<Link href="/partner/vehicles/new" />} nativeButton={false} variant="accent">
+                Add vehicle
+              </Button>
+            )}
           </>
         }
       />
@@ -47,14 +47,14 @@ export default async function PartnerDashboardPage() {
           <StatCard index={3} label="Completed" value={completed.length} delay={0.08} />
           <StatCard index={4} label="Cancellation rate" value={`${cancellationRate}%`} delay={0.12} />
         </StatGrid>
-        <StatCard
+        {partnerCan(role, "finance") && <StatCard
           label="Ledger balance"
           value={formatPaise(balance)}
           hint="Net of commission, before payout"
           tone="orange"
           href="/partner/earnings"
           delay={0.16}
-        />
+        />}
       </div>
 
       <div className="mt-6">

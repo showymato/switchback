@@ -14,9 +14,10 @@ export const ALLOWED_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
   draft: ["pending_checkout", "expired"],
   pending_checkout: ["awaiting_payment", "expired", "cancelled"],
   awaiting_payment: ["confirmed", "payment_failed", "expired", "cancelled"],
-  payment_failed: ["awaiting_payment", "expired", "cancelled"],
+  // "confirmed" from here covers a retry inside the same Razorpay window, or money that arrives late.
+  payment_failed: ["awaiting_payment", "confirmed", "expired", "cancelled"],
   pending_partner_confirmation: ["confirmed", "cancelled", "cancellation_requested"],
-  confirmed: ["cancellation_requested", "pickup_in_progress", "disputed", "cancelled"],
+  confirmed: ["no_show", "cancellation_requested", "pickup_in_progress", "disputed", "cancelled"],
   cancellation_requested: ["cancelled", "refund_pending", "confirmed"],
   cancelled: ["refund_pending", "refunded"],
   pickup_in_progress: ["active", "cancelled"],
@@ -27,7 +28,9 @@ export const ALLOWED_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
   partially_refunded: [],
   refunded: [],
   disputed: ["completed", "refund_pending", "cancelled", "confirmed"],
-  expired: [],
+  // Only when a late payment arrives and the vehicle is still free: see confirmPaymentCaptured().
+  expired: ["confirmed"],
+  no_show: [],
 };
 
 export class InvalidTransitionError extends Error {}
@@ -42,7 +45,7 @@ export async function transitionBooking(
     reason?: string;
   }
 ) {
-  const [current] = await tx.select({ status: bookings.status }).from(bookings).where(eq(bookings.id, params.bookingId)).limit(1);
+  const [current] = await tx.select({ status: bookings.status }).from(bookings).where(eq(bookings.id, params.bookingId)).limit(1).for("update");
   if (!current) throw new InvalidTransitionError("Booking not found.");
 
   const isAdminOverride = params.actorRole === "admin" || params.actorRole === "super_admin";

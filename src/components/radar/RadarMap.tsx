@@ -24,6 +24,7 @@ export interface RadarMapHandle {
 
 type Cluster = { key: string; lat: number; lng: number; pointIds: string[] };
 
+const LOAD_TIMEOUT_MS = 12_000;
 const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 // Public-domain elevation (Mapzen Terrain Tiles on AWS Open Data), used only for relief shading.
 const DEM_TILES = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
@@ -148,9 +149,11 @@ export const RadarMap = forwardRef<
     interactive?: "full" | "preview";
     className?: string;
     onReady?: () => void;
+    /** Shown if the map can't load. Say where the same information is. */
+    failedText?: string;
   }
 >(function RadarMap(
-  { points, emptyCenter, selectedPointId, highlightVehicleId, userLocation, onSelectPoint, onMoveEnd, interactive = "full", className, onReady },
+  { points, emptyCenter, selectedPointId, highlightVehicleId, userLocation, onSelectPoint, onMoveEnd, interactive = "full", className, onReady, failedText = "The map couldn’t load. Every rental is still in the list." },
   ref
 ) {
   const container = useRef<HTMLDivElement>(null);
@@ -160,6 +163,7 @@ export const RadarMap = forwardRef<
   const [clusters, setClusters] = useState<Cluster[]>([]);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const pointsRef = useRef(points);
   pointsRef.current = points;
   const centerRef = useRef(emptyCenter);
@@ -199,40 +203,63 @@ export const RadarMap = forwardRef<
     if (!container.current) return;
     let cancelled = false;
     let map: MlMap | null = null;
+    let started = false;
+    const request = new AbortController();
+    const fail = (reason: unknown) => {
+      if (cancelled || started) return;
+      console.error("[radar] map failed to load", reason);
+      window.clearTimeout(watchdog);
+      cancelled = true;
+      request.abort();
+      map?.remove();
+      map = null;
+      mapRef.current = null;
+      setFailed(true);
+    };
+    // Whatever goes wrong (blocked host, stalled download, no WebGL), the visitor gets an answer.
+    const watchdog = window.setTimeout(() => fail("timed out"), LOAD_TIMEOUT_MS);
 
     (async () => {
       let style: StyleSpecification;
       try {
-        const res = await fetch(STYLE_URL);
+        const res = await fetch(STYLE_URL, { signal: request.signal });
         if (!res.ok) throw new Error(`style ${res.status}`);
         style = restyle(await res.json());
       } catch (err) {
-        console.error("[radar] map style failed to load", err);
-        if (!cancelled) setFailed(true);
+        fail(err);
         return;
       }
       if (cancelled || !container.current) return;
 
-      map = new maplibregl.Map({
-        container: container.current,
-        style,
-        center: [HIMACHAL.lng, HIMACHAL.lat],
-        zoom: 7,
-        minZoom: 6,
-        maxZoom: 17.5,
-        attributionControl: { compact: true },
-        cooperativeGestures: interactive === "preview",
-        dragRotate: false,
-        pitchWithRotate: false,
-        touchPitch: false,
-      });
+      try {
+        map = new maplibregl.Map({
+          container: container.current,
+          style,
+          center: [HIMACHAL.lng, HIMACHAL.lat],
+          zoom: 7,
+          minZoom: 6,
+          maxZoom: 17.5,
+          attributionControl: { compact: true },
+          cooperativeGestures: interactive === "preview",
+          dragRotate: false,
+          pitchWithRotate: false,
+          touchPitch: false,
+        });
+      } catch (err) {
+        fail(err); // e.g. WebGL is off or unavailable
+        return;
+      }
       map.touchZoomRotate.disableRotation();
       if (interactive === "full") map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
       mapRef.current = map;
 
       const recluster = () => setClusters(clusterPoints(map!, pointsRef.current, 46));
-      map.on("load", () => {
+      // Not "load": that waits for every tile, so one stalled tile kept the loader up for good.
+      // Markers and controls only need the style.
+      map.once("style.load", () => {
         if (cancelled) return;
+        started = true;
+        window.clearTimeout(watchdog);
         fitAll(false);
         recluster();
         setReady(true);
@@ -260,6 +287,8 @@ export const RadarMap = forwardRef<
     const markerStore = markers.current;
     return () => {
       cancelled = true;
+      window.clearTimeout(watchdog);
+      request.abort();
       markerStore.forEach(({ marker }) => marker.remove());
       markerStore.clear();
       userMarker.current?.marker.remove();
@@ -267,7 +296,7 @@ export const RadarMap = forwardRef<
       map?.remove();
       mapRef.current = null;
     };
-  }, [interactive]);
+  }, [interactive, attempt]);
 
   // Re-cluster and re-fit when the set of points changes (new search).
   const pointsKey = points.map((p) => p.id).join(",");
@@ -338,9 +367,20 @@ export const RadarMap = forwardRef<
       {failed && (
         <div className="absolute inset-0 flex items-center justify-center p-6 text-center">
           <div aria-hidden className="contours absolute inset-0 text-alpine opacity-[0.08]" />
-          <p className="relative max-w-xs text-[14px] text-olive-ink">
-            The map couldn’t load. Every rental is still listed — use the list view.
-          </p>
+          <div role="alert" className="relative max-w-xs text-[14px] text-olive-ink">
+            <p>{failedText}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setFailed(false);
+                setReady(false);
+                setAttempt((n) => n + 1);
+              }}
+              className="mt-4 h-11 rounded-[6px] bg-alpine px-5 text-[14px] font-semibold text-ivory"
+            >
+              Try again
+            </button>
+          </div>
         </div>
       )}
 

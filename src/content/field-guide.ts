@@ -121,6 +121,60 @@ export const FIELD_GUIDE: GuideArticle[] = [
       { type: "p", text: "The same check happens in reverse. Your deposit comes back after it, minus only charges you've been shown evidence for. If you disagree with anything, open a case from your booking in your account." },
     ],
   },
+  {
+    slug: "return-day-and-your-deposit",
+    kicker: "Return day",
+    title: "Return day: getting your deposit back",
+    dek: "What the partner checks, what can be deducted, and what to do if you disagree.",
+    minutes: 3,
+    image: "/images/destination-himalayan-pass.jpg",
+    imageAlt: "A high Himalayan pass under broken cloud",
+    body: [
+      { type: "p", text: "GOibex holds your deposit for the whole rental. The partner can ask for part of it, but can't take it." },
+      { type: "h", text: "Before you go back" },
+      { type: "list", items: [
+        "Refuel to the level the listing asks for. Your booking shows the fuel policy.",
+        "Leave time for traffic on the last stretch. If you'll be late, call the partner early.",
+        "Check for your belongings, and return every helmet, key and document you were given.",
+      ] },
+      { type: "h", text: "At the counter" },
+      { type: "p", text: "The partner photographs the vehicle and records the odometer and fuel again. Go through it together, and compare any mark with your pickup photos." },
+      { type: "h", text: "What happens next" },
+      { type: "list", items: [
+        "No deductions: the whole deposit is sent back to the way you paid. Your bank decides how quickly it shows.",
+        "A deduction: you see the amount, the reason and any photos in your booking, and choose to accept or dispute it.",
+        "A dispute: the part nobody disputes is returned while GOibex compares both records and decides the rest.",
+      ] },
+      { type: "note", text: "Extra kilometres and late return are worked out from the recorded readings and the rates on the listing." },
+    ],
+  },
+  {
+    slug: "driving-mountain-roads",
+    kicker: "Behind the wheel",
+    title: "Driving mountain roads for the first time",
+    dek: "Habits that make narrow, steep and busy roads calmer for everyone.",
+    minutes: 4,
+    image: "/images/destination-himachal-valley.jpg",
+    imageAlt: "A green Himachal valley with mountains behind it",
+    body: [
+      { type: "p", text: "Hill roads are slower than the map suggests. Plan by hours, not kilometres, and aim to arrive before dark." },
+      { type: "h", text: "Going up and coming down" },
+      { type: "list", items: [
+        "Use a low gear downhill so the engine holds your speed. Riding the brakes can overheat them.",
+        "Give way to vehicles climbing when the road is too narrow for two.",
+        "Sound a short horn before blind bends, and expect someone coming the other way.",
+      ] },
+      { type: "h", text: "Around other people" },
+      { type: "list", items: [
+        "Overtake only where you can see the whole stretch you need.",
+        "Stop at proper pull-offs, never on a bend, however good the view is.",
+        "Slow down for animals, walkers and roadworks. They are often just past the corner.",
+      ] },
+      { type: "h", text: "When the weather turns" },
+      { type: "p", text: "Rain loosens rocks, and shaded corners can hold ice well after sunrise. If a road is closed or locals tell you to wait, wait." },
+      { type: "note", text: "Conditions change by the hour. Ask your rental partner or the local police before you set out. In an emergency, call 112." },
+    ],
+  },
 ];
 
 export function getGuide(slug: string) {

@@ -1,3 +1,5 @@
+> Kept for history. See [PRODUCTION_CHECKLIST.md](PRODUCTION_CHECKLIST.md) for the current state.
+
 # Known limitations and launch gates
 
 Honest list of what this build does **not** do yet, organized by what has to happen before it

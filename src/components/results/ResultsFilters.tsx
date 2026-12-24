@@ -3,7 +3,8 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
-import { searchHref, type SearchState } from "@/lib/search";
+import { FUELS, searchHref, type SearchState } from "@/lib/search";
+import { titleCase } from "@/lib/format";
 import { getTown } from "@/lib/himachal";
 import { cn } from "@/lib/utils";
 
@@ -75,14 +76,40 @@ function Toggle({ label, hint, checked, onChange }: { label: string; hint: strin
   );
 }
 
+const CLEARED: Partial<SearchState> = {
+  minPrice: undefined, maxPrice: undefined, transmission: undefined, minSeats: undefined, fourByFour: undefined, delivery: undefined,
+  town: undefined, area: undefined, fuel: undefined, make: undefined, maxDeposit: undefined, maxTotal: undefined, minEngine: undefined,
+  minYear: undefined, minKm: undefined, minRating: undefined,
+};
+
+const thisYear = new Date().getFullYear();
+
+/** The less-used filters, as plain selects so they stay quick on a phone. */
+function moreFilters(state: SearchState, makes: string[]) {
+  const rupees = (list: number[]) => list.map((n) => ({ value: n, label: `Up to ₹${n.toLocaleString("en-IN")}` }));
+  const wheels4 = state.category === "car" || state.category === "suv";
+  return [
+    state.startsAt && state.endsAt && { key: "maxTotal", label: "Rental total for your dates", options: rupees([1000, 2500, 5000, 10000, 25000]) },
+    { key: "maxDeposit", label: "Refundable deposit", options: rupees([2000, 5000, 10000, 20000]) },
+    makes.length > 1 && { key: "make", label: "Brand", options: makes.map((m) => ({ value: m, label: m })) },
+    { key: "fuel", label: "Fuel", options: FUELS.map((f) => ({ value: f, label: titleCase(f) })) },
+    !wheels4 && { key: "minEngine", label: "Engine", options: [125, 200, 350, 400, 500].map((n) => ({ value: n, label: `${n} cc or more` })) },
+    { key: "minYear", label: "Model year", options: [2, 4, 6, 8].map((n) => ({ value: thisYear - n, label: `${thisYear - n} or newer` })) },
+    { key: "minKm", label: "Included distance", options: [100, 150, 200, 300].map((n) => ({ value: n, label: `${n}+ km a day` })) },
+    { key: "minRating", label: "Traveller rating", options: [3, 4].map((n) => ({ value: n, label: `${n} and up` })) },
+  ].filter(Boolean) as { key: keyof SearchState; label: string; options: { value: string | number; label: string }[] }[];
+}
+
 function FilterPanel({
   state,
   areas,
+  makes,
   forcedCategory,
   onChange,
 }: {
   state: SearchState;
   areas: FilterArea[];
+  makes: string[];
   forcedCategory: boolean;
   onChange: (patch: Partial<SearchState>) => void;
 }) {
@@ -202,6 +229,34 @@ function FilterPanel({
         </fieldset>
       )}
 
+      <div className="grid gap-4 border-t border-asphalt/10 pt-6">
+        {moreFilters(state, makes).map((f) => {
+          const value = state[f.key] as string | number | undefined;
+          // A link can carry a value that isn't one of ours; keep it visible instead of showing "Any".
+          const options = value == null || f.options.some((o) => String(o.value) === String(value)) ? f.options : [{ value, label: String(value) }, ...f.options];
+          return (
+            <label key={f.key} className="block">
+              <span className="text-[13px] text-olive-ink">{f.label}</span>
+              <select
+                value={value ?? ""}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  onChange({ [f.key]: v === "" ? undefined : f.key === "make" || f.key === "fuel" ? v : Number(v) });
+                }}
+                className="mt-1 h-10 w-full rounded-[6px] border border-asphalt/15 bg-card px-3 text-[14px] text-asphalt"
+              >
+                <option value="">Any</option>
+                {options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          );
+        })}
+      </div>
+
       <div className="space-y-4 border-t border-asphalt/10 pt-6">
         {!forcedCategory || state.category === "suv" ? (
           <Toggle
@@ -213,7 +268,7 @@ function FilterPanel({
         ) : null}
         <Toggle
           label="Hotel delivery"
-          hint="Partner can bring it to you — charge shown on the vehicle"
+          hint="The partner can bring it to you. The charge is on the vehicle"
           checked={Boolean(state.delivery)}
           onChange={(v) => onChange({ delivery: v || undefined })}
         />
@@ -225,12 +280,14 @@ function FilterPanel({
 export function ResultsFilters({
   state,
   areas,
+  makes,
   basePath,
   forcedCategory = false,
   activeCount,
 }: {
   state: SearchState;
   areas: FilterArea[];
+  makes: string[];
   basePath: string;
   forcedCategory?: boolean;
   activeCount: number;
@@ -249,7 +306,7 @@ export function ResultsFilters({
     <>
       <aside aria-label="Filters" className={cn("hidden lg:block", pending && "opacity-70 transition-opacity")}>
         <div className="sticky top-[calc(var(--header-h)+24px)] max-h-[calc(100svh-var(--header-h)-48px)] overflow-y-auto pb-8 pr-2">
-          <FilterPanel state={state} areas={areas} forcedCategory={forcedCategory} onChange={apply} />
+          <FilterPanel state={state} areas={areas} makes={makes} forcedCategory={forcedCategory} onChange={apply} />
         </div>
       </aside>
 
@@ -277,13 +334,13 @@ export function ResultsFilters({
               </button>
             </div>
             <div className="overflow-y-auto px-5 py-6">
-              <FilterPanel state={state} areas={areas} forcedCategory={forcedCategory} onChange={apply} />
+              <FilterPanel state={state} areas={areas} makes={makes} forcedCategory={forcedCategory} onChange={apply} />
             </div>
             <div className="flex gap-3 border-t border-asphalt/10 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <button
                 type="button"
                 onClick={() =>
-                  apply({ minPrice: undefined, maxPrice: undefined, transmission: undefined, minSeats: undefined, fourByFour: undefined, delivery: undefined, town: undefined, area: undefined })
+                  apply(CLEARED)
                 }
                 className="h-12 flex-1 rounded-[6px] border border-asphalt/15 text-[15px] font-medium"
               >
@@ -322,6 +379,8 @@ export function SortSelect({ state, basePath, nearKnown }: { state: SearchState;
         <option value="recommended">Recommended</option>
         <option value="price_asc">Price: low to high</option>
         <option value="price_desc">Price: high to low</option>
+        <option value="deposit_asc">Lowest deposit</option>
+        <option value="rating">Highest rated</option>
         {nearKnown && <option value="distance">Distance from you</option>}
       </select>
     </label>
